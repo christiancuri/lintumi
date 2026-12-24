@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import { ANDROID, MAC_URL, SOURCE_URL } from "../config.ts";
+import { SITE_PATHS, renderSitePage } from "./render.tsx";
+
+describe("site pages", () => {
+  it("has every page in both languages", () => {
+    expect(SITE_PATHS).toEqual([
+      "/",
+      "/privacy",
+      "/terms",
+      "/pt-br",
+      "/pt-br/privacy",
+      "/pt-br/terms",
+    ]);
+  });
+
+  it.each(SITE_PATHS)(
+    "%s follows the CSP and names its translation",
+    (path) => {
+      const html = renderSitePage(path, "/site.css");
+      expect(html).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/);
+      // Only this site: nothing is loaded from anywhere else.
+      expect(html).not.toMatch(/src="http/);
+      expect(html).toMatch(/hrefLang="pt-BR"/i);
+      expect(html).toMatch(/hrefLang="x-default"/i);
+      expect(html).toContain(
+        path.startsWith("/pt-br") ? '<html lang="pt-BR"' : '<html lang="en"',
+      );
+    },
+  );
+
+  it.each(["/", "/pt-br"])(
+    "%s links to the downloads and the source",
+    (path) => {
+      const html = renderSitePage(path, "");
+      for (const url of [ANDROID.url, MAC_URL, SOURCE_URL]) {
+        expect(html).toContain(`href="${url}"`);
+      }
+    },
+  );
+
+  it("marks the legal pages as drafts", () => {
+    expect(renderSitePage("/privacy", "")).toContain("This is a draft");
+    expect(renderSitePage("/pt-br/terms", "")).toContain("um rascunho");
+  });
+});

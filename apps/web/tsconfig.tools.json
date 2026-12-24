@@ -1,0 +1,8 @@
+{
+  "extends": "@lintumi/tsconfig/node.json",
+  "compilerOptions": {
+    // The end-to-end check runs snippets inside the browser.
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["scripts", "*.config.ts"]
+}

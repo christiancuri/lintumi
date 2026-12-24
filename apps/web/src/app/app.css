@@ -1,0 +1,89 @@
+@import "tailwindcss" source("./");
+@import "../theme.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --background: #f5f8f7;
+  --foreground: #0b1614;
+  --card: #ffffff;
+  --primary: #0b7a75;
+  --primary-foreground: #ffffff;
+  --secondary: #e9f0ee;
+  --muted-foreground: #52625f;
+  --accent: #d8eeeb;
+  --border: #d9e3e0;
+  --destructive: #b3261e;
+  --bubble: #0b7a75;
+  --code-soft: #ffebdb;
+  --code-ink: #9a3d00;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #08100f;
+  --foreground: #eaf2f0;
+  --card: #101a19;
+  --primary: #45c9bd;
+  --primary-foreground: #04211e;
+  --secondary: #182523;
+  --muted-foreground: #93a5a1;
+  --accent: #12322f;
+  --border: #263532;
+  --destructive: #ffb4ab;
+  --bubble: #0f6b66;
+  --code-soft: #33200f;
+  --code-ink: #ffb27a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-bubble: var(--bubble);
+  --color-code-soft: var(--code-soft);
+  --color-code-ink: var(--code-ink);
+}
+
+@theme {
+  /* One pane below `wide`, three with labels from `full` on. */
+  --breakpoint-wide: 860px;
+  --breakpoint-full: 1120px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 1.45;
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-code);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

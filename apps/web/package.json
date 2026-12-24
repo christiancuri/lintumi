@@ -1,0 +1,53 @@
+{
+  "name": "@lintumi/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The lintumi site and web app.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/prerender.ts",
+    "preview": "vite preview",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit --project tsconfig.tools.json",
+    "test": "vitest run",
+    "phone": "node scripts/fake-phone.ts",
+    "e2e": "node scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "catalog:ui",
+    "@fontsource-variable/geist": "catalog:ui",
+    "@fontsource-variable/geist-mono": "catalog:ui",
+    "@fontsource/instrument-serif": "catalog:ui",
+    "@lintumi/common": "workspace:*",
+    "@tanstack/react-query": "catalog:react",
+    "class-variance-authority": "catalog:ui",
+    "clsx": "catalog:ui",
+    "idb": "catalog:browser",
+    "libphonenumber-js": "catalog:browser",
+    "react": "catalog:react",
+    "react-dom": "catalog:react",
+    "react-query-kit": "catalog:react",
+    "react-router": "catalog:react",
+    "tailwind-merge": "catalog:ui",
+    "uqr": "catalog:browser",
+    "zod": "catalog:utils",
+    "zustand": "catalog:react"
+  },
+  "devDependencies": {
+    "@lintumi/tsconfig": "workspace:*",
+    "@tailwindcss/vite": "catalog:ui",
+    "@types/node": "catalog:tooling",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "@vitejs/plugin-react": "catalog:react",
+    "playwright-core": "catalog:browser",
+    "tailwindcss": "catalog:ui",
+    "tsrs": "catalog:tooling",
+    "vite": "catalog:react",
+    "vitest": "catalog:tooling"
+  }
+}

@@ -1,0 +1,204 @@
+import { describe, expect, it } from "vitest";
+
+import { buildInbox } from "./conversations.ts";
+import type { Action, PhoneCommand, TextMessage } from "./model.ts";
+
+const NOW = 1_800_000_000_000;
+const MARINA = "+551155500118";
+
+function text(id: string, more: Partial<TextMessage> = {}): TextMessage {
+  return {
+    id,
+    conversationId: "marina",
+    direction: "in",
+    at: NOW - 1000,
+    seq: 1,
+    read: false,
+    status: "received",
+    readable: true,
+    addresses: [MARINA],
+    from: MARINA,
+    body: id,
+    sim: 1,
+    commandId: null,
+    attachments: [],
+    code: null,
+    ...more,
+  };
+}
+
+function command(
+  id: string,
+  state: PhoneCommand["state"],
+  action: Partial<Action> = {},
+  more: Partial<PhoneCommand> = {},
+): PhoneCommand {
+  return {
+    id,
+    state,
+    errorCode: null,
+    messageId: null,
+    createdAt: NOW,
+    action: {
+      type: "send",
+      payload: { addresses: [MARINA], body: id, sim: 1 },
+      conversationId: "made-here",
+      ...action,
+    } as Action,
+    ...more,
+  };
+}
+
+const byId = <T extends { id: string }>(items: T[]) =>
+  new Map(items.map((item) => [item.id, item]));
+
+function inbox(
+  texts: TextMessage[],
+  commands: PhoneCommand[] = [],
+  more: { outbox?: PhoneCommand[]; hidden?: string[]; deleted?: string[] } = {},
+) {
+  return buildInbox(
+    {
+      texts: byId(texts),
+      contacts: new Map([["c", { address: MARINA, name: "Marina Sales" }]]),
+      commands: byId(commands),
+      outbox: byId(more.outbox ?? []),
+      deleted: new Set(more.deleted),
+      hidden: new Set(more.hidden),
+    },
+    NOW,
+  );
+}
+
+const statuses = (built: ReturnType<typeof inbox>) =>
+  built.conversations.flatMap(({ items }) =>
+    items.map(({ id, status }) => [id, status]),
+  );
+
+describe("buildInbox", () => {
+  it("groups texts, names them and counts unread ones", () => {
+    const built = inbox([
+      text("a", { at: 1 }),
+      text("b", { at: 3, code: "7305" }),
+      text("c", { at: 2, conversationId: "x", addresses: ["5550"] }),
+    ]);
+    expect(
+      built.conversations.map(({ title, unread, code, person }) => ({
+        title,
+        unread,
+        code,
+        person,
+      })),
+    ).toEqual([
+      { title: "Marina Sales", unread: 2, code: "7305", person: true },
+      { title: "5550", unread: 1, code: null, person: false },
+    ]);
+  });
+
+  it("shows a text that is on its way, never as sent", () => {
+    const built = inbox(
+      [text("a")],
+      [command("q", "queued"), command("s", "accepted")],
+      { outbox: [command("w", "waiting"), command("q", "waiting")] },
+    );
+    expect(built.conversations).toHaveLength(1);
+    expect(statuses(built)).toEqual([
+      ["a", null],
+      ["w", "waiting"],
+      ["q", "queued"],
+      ["s", "sending"],
+    ]);
+    expect(built.aliases.get("made-here")).toBe("marina");
+  });
+
+  it("shows the message in place of its command", () => {
+    const sent = text("m", {
+      direction: "out",
+      status: "sent",
+      commandId: "q",
+    });
+    const built = inbox([sent], [command("q", "sent")]);
+    expect(statuses(built)).toEqual([["m", "sent"]]);
+  });
+
+  it("does not trust a pending message whose command ended", () => {
+    const pending = text("m", {
+      direction: "out",
+      status: "pending",
+      commandId: "q",
+    });
+    expect(statuses(inbox([pending], [command("q", "uncertain")]))).toEqual([
+      ["m", "uncertain"],
+    ]);
+    expect(statuses(inbox([pending], [command("q", "accepted")]))).toEqual([
+      ["m", "sending"],
+    ]);
+  });
+
+  it("shows a text that failed without a reason, before and after its message", () => {
+    const failed = command("q", "failed");
+    expect(statuses(inbox([], [failed]))).toEqual([["q", "failed"]]);
+    for (const status of ["pending", "failed"] as const) {
+      const message = text("m", { direction: "out", status, commandId: "q" });
+      expect(statuses(inbox([message], [failed]))).toEqual([["m", "failed"]]);
+    }
+  });
+
+  it("takes texts without a sender or a SIM", () => {
+    const built = inbox([
+      text("a", { from: null, sim: null, addresses: ["AURORA"] }),
+    ]);
+    expect(built.sim).toBeNull();
+    expect(built.conversations[0]).toMatchObject({
+      title: "AURORA",
+      sim: null,
+      canReply: false,
+    });
+  });
+
+  it("leaves out cancelled, dismissed and deleted ones", () => {
+    const built = inbox(
+      [text("a")],
+      [
+        command("cancelled", "failed", {}, { errorCode: "cancelled" }),
+        command("dismissed", "failed"),
+        command("gone", "sent", {}, { messageId: "gone-message" }),
+        command("old", "sent", {}, { createdAt: 0 }),
+        command("kept", "expired"),
+      ],
+      { hidden: ["dismissed"], deleted: ["gone-message"] },
+    );
+    expect(statuses(built)).toEqual([
+      ["a", null],
+      ["kept", "expired"],
+    ]);
+  });
+
+  it("follows read and delete requests until they fail", () => {
+    const read = (state: PhoneCommand["state"]) =>
+      command("r", state, {
+        type: "mark_read",
+        payload: { conversationId: "marina", upTo: NOW },
+      });
+    expect(inbox([text("a")], [read("queued")]).conversations[0]?.unread).toBe(
+      0,
+    );
+    expect(inbox([text("a")], [read("failed")]).conversations[0]?.unread).toBe(
+      1,
+    );
+
+    const remove = (state: PhoneCommand["state"]) =>
+      command("d", state, {
+        type: "delete",
+        payload: { conversationId: "marina" },
+      });
+    const later = text("later", { at: NOW + 1 });
+    expect(statuses(inbox([text("a"), later], [remove("queued")]))).toEqual([
+      ["a", "deleting"],
+      ["later", null],
+    ]);
+    expect(statuses(inbox([text("a")], [remove("expired")]))).toEqual([
+      ["a", null],
+    ]);
+  });
+});

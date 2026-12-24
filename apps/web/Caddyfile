@@ -1,0 +1,46 @@
+# Serves the built site and app inside the web image. The routes to the API are
+# in deploy/Caddyfile. Headers: the same as HEADERS in src/csp.ts.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /healthz {
+		respond 200
+	}
+	handle /.vite/* {
+		respond 404
+	}
+	# Hashed names: cached forever, and a real 404 when missing.
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	# Every address under /app is the app: its router does the rest.
+	@app path /app /app/*
+	handle @app {
+		header Cache-Control "no-cache"
+		rewrite * /app/index.html
+		file_server
+	}
+	# A site address such as /privacy is privacy/index.html.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} {path}/index.html
+		file_server
+	}
+}

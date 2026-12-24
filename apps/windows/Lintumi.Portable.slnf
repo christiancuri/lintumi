@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "Lintumi.slnx",
+    "projects": [
+      "src/Lintumi.Core/Lintumi.Core.csproj",
+      "src/Lintumi.Desktop/Lintumi.Desktop.csproj",
+      "src/Lintumi.Updates/Lintumi.Updates.csproj",
+      "tests/Lintumi.Core.Tests/Lintumi.Core.Tests.csproj",
+      "tests/Lintumi.Desktop.Tests/Lintumi.Desktop.Tests.csproj",
+      "tests/Lintumi.TestServer/Lintumi.TestServer.csproj",
+      "tests/Lintumi.Updates.Tests/Lintumi.Updates.Tests.csproj"
+    ]
+  }
+}

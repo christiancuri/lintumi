@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lintumi.App/Lintumi.App.csproj" />
+    <Project Path="src/Lintumi.Core/Lintumi.Core.csproj" />
+    <Project Path="src/Lintumi.Desktop/Lintumi.Desktop.csproj" />
+    <Project Path="src/Lintumi.Updates/Lintumi.Updates.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lintumi.Core.Tests/Lintumi.Core.Tests.csproj" />
+    <Project Path="tests/Lintumi.Desktop.Tests/Lintumi.Desktop.Tests.csproj" />
+    <Project Path="tests/Lintumi.TestServer/Lintumi.TestServer.csproj" />
+    <Project Path="tests/Lintumi.Updates.Tests/Lintumi.Updates.Tests.csproj" />
+  </Folder>
+</Solution>

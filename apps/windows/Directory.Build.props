@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Shared settings of every project under apps/windows. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Release builds pass their own with -p:Version. -->
+    <Version>0.2.0</Version>
+    <Product>lintumi</Product>
+  </PropertyGroup>
+
+</Project>

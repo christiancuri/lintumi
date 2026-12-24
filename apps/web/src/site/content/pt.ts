@@ -124,6 +124,11 @@ export const pt: SiteContent = {
           "Sim. Escolha o SIM de cada mensagem, no celular ou no computador.",
       },
       {
+        question: "Por que o Windows mostra um aviso ao instalar?",
+        answer:
+          "O lintumi é novo, e o Windows avisa sobre apps que pouca gente instalou. Clique em “Mais informações” e confira se o fornecedor é Copera LLC, que assina o lintumi. Depois clique em “Executar assim mesmo”.",
+      },
+      {
         question: "Tem app para iPhone?",
         answer:
           "Não. O iOS não deixa outros apps lerem nem enviarem suas mensagens.",

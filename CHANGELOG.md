@@ -8,6 +8,7 @@ of the Mac app and the GitHub release show it as it is here, so write it for the
 ### Windows
 
 - New: lintumi for Windows. Your conversations, search, replies and new texts through your phone, and a card with each sign-in code over any app.
+- It needs Windows 10 (1809) or later, x64. Windows may warn about the installer because lintumi is new: choose "More info", check that the publisher is Copera LLC, then "Run anyway".
 
 ### Mac
 

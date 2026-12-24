@@ -123,6 +123,11 @@ export const en = {
           "Yes. Pick the SIM for each text, on the phone or on the computer.",
       },
       {
+        question: "Why does Windows warn me about the installer?",
+        answer:
+          "lintumi is new, and Windows warns about apps that few people have installed. Choose “More info” and check that the publisher is Copera LLC, who signs lintumi. Then choose “Run anyway”.",
+      },
+      {
         question: "Is there an iPhone app?",
         answer: "No. iOS does not let other apps read or send your texts.",
       },

@@ -42,6 +42,11 @@ http://lintumi.com {
 		root * /srv/releases
 		header Cache-Control "no-cache"
 		header X-Content-Type-Options "nosniff"
+		# Caddy knows no type for a DMG, and the browser would show it as text.
+		@dmg path *.dmg
+		header @dmg Content-Type "application/x-apple-diskimage"
+		@download path *.dmg *.zip
+		header @download Content-Disposition "attachment"
 		file_server
 	}
 	handle {

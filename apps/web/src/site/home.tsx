@@ -3,10 +3,17 @@ import type { ReactNode } from "react";
 import { Bird } from "../components/bird.tsx";
 import { Icon } from "../components/icon.tsx";
 import type { IconName } from "../components/icon.tsx";
-import { ANDROID } from "../config.ts";
+import { ANDROID, SOURCE_URL } from "../config.ts";
 import type { SiteContent } from "./content/en.ts";
 import { CodePicture, HeroPicture } from "./mocks.tsx";
-import { AndroidButton, Footer, MacButton, WebAppButton } from "./parts.tsx";
+import {
+  AndroidButton,
+  Footer,
+  GitHubLogo,
+  MacButton,
+  SourceButton,
+  WebAppButton,
+} from "./parts.tsx";
 
 export function Home({ t }: { t: SiteContent }) {
   return (
@@ -27,6 +34,18 @@ export function Home({ t }: { t: SiteContent }) {
         </section>
         <Steps t={t.steps} />
         <Privacy t={t.privacy} />
+        <section
+          id="source"
+          className="gutter flex flex-wrap items-center gap-x-[72px] gap-y-8 bg-[#d8eeeb] py-20"
+        >
+          <div className="min-w-0 flex-[1_1_480px]">
+            <h2 className="display">{t.source.title}</h2>
+            <p className="mt-[22px] max-w-[620px] text-[19px]">
+              {t.source.text}
+            </p>
+          </div>
+          <SourceButton>{t.source.button}</SourceButton>
+        </section>
         <section className="gutter flex flex-wrap gap-x-[72px] gap-y-8 py-24">
           <h2 className="display min-w-0 flex-[1_1_320px]">
             {t.questions.title}
@@ -91,6 +110,13 @@ function Hero({ t }: { t: SiteContent }) {
             {t.otherLanguage.name}
           </a>
         </nav>
+        <a
+          href={SOURCE_URL}
+          aria-label="GitHub"
+          className="flex size-[46px] items-center justify-center rounded-xl hover:bg-white/15"
+        >
+          <GitHubLogo size={26} />
+        </a>
         <a
           href="/app"
           className="inline-flex h-[46px] items-center rounded-xl bg-white px-5 text-base font-semibold text-brand-dark"

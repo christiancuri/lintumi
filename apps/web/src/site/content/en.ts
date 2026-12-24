@@ -99,6 +99,11 @@ export const en = {
       text: "When a text moved, its size and which of your devices it was for. Never the words or the number.",
     },
   },
+  source: {
+    title: "Open source, all of it",
+    text: "The Android app, the Mac app, the web app and the server are on GitHub, under the AGPL license. Read how your texts are encrypted, report a problem or run your own server.",
+    button: "See the code on GitHub",
+  },
   questions: {
     title: "Good to know",
     list: [
@@ -125,10 +130,10 @@ export const en = {
   },
   end: { title: "Leave the phone where it is" },
   footer: {
-    by: "lintumi, from the maker of norsumi",
+    madeBy: "Made by",
     privacy: "Privacy",
     terms: "Terms",
-    source: "Source code",
+    source: "Open source on GitHub",
   },
   legal: { draft: "Draft", home: "Back to lintumi" },
 };

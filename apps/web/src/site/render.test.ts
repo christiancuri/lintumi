@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANDROID, MAC_URL, SOURCE_URL } from "../config.ts";
+import { ANDROID, AUTHOR_URL, MAC_URL, SOURCE_URL } from "../config.ts";
 import { SITE_PATHS, renderSitePage } from "./render.tsx";
 
 describe("site pages", () => {
@@ -31,10 +31,10 @@ describe("site pages", () => {
   );
 
   it.each(["/", "/pt-br"])(
-    "%s links to the downloads and the source",
+    "%s links to the downloads, the source and the author",
     (path) => {
       const html = renderSitePage(path, "");
-      for (const url of [ANDROID.url, MAC_URL, SOURCE_URL]) {
+      for (const url of [ANDROID.url, MAC_URL, SOURCE_URL, AUTHOR_URL]) {
         expect(html).toContain(`href="${url}"`);
       }
     },

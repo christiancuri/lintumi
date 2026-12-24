@@ -4,6 +4,7 @@ export const SITE_URL = "https://lintumi.com";
 
 /** The public repository. */
 export const SOURCE_URL = "https://github.com/christiancuri/lintumi";
+export const AUTHOR_URL = "https://christiancuri.dev";
 
 /** The notarized disk image: always the newest version. */
 export const MAC_URL = `${SITE_URL}/releases/lintumi.dmg`;

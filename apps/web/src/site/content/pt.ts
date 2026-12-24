@@ -100,6 +100,11 @@ export const pt: SiteContent = {
       text: "Quando uma mensagem passou, o tamanho dela e para qual dos seus aparelhos ela foi. Nunca o texto nem o número.",
     },
   },
+  source: {
+    title: "Código aberto, do começo ao fim",
+    text: "O app para Android, o app para Mac, o app web e o servidor estão no GitHub, com a licença AGPL. Veja como suas mensagens são criptografadas, relate um problema ou rode o seu próprio servidor.",
+    button: "Ver o código no GitHub",
+  },
   questions: {
     title: "Bom saber",
     list: [
@@ -127,10 +132,10 @@ export const pt: SiteContent = {
   },
   end: { title: "Deixe o celular onde ele está" },
   footer: {
-    by: "lintumi, de quem fez o norsumi",
+    madeBy: "Feito por",
     privacy: "Privacidade",
     terms: "Termos",
-    source: "Código-fonte",
+    source: "Código aberto no GitHub",
   },
   legal: { draft: "Rascunho", home: "Voltar ao lintumi" },
 };

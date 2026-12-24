@@ -1,0 +1,37 @@
+{
+  "name": "@lintumi/common",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The lintumi API contract and end-to-end encryption, for browsers and Node.",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "dist",
+    "vectors"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vectors/crypto.json": "./vectors/crypto.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit --project tsconfig.tools.json",
+    "test": "vitest run",
+    "vectors": "node scripts/generate-vectors.ts && pnpm --workspace-root exec oxfmt packages/common/vectors"
+  },
+  "dependencies": {
+    "zod": "catalog:utils"
+  },
+  "devDependencies": {
+    "@lintumi/tsconfig": "workspace:*",
+    "@types/node": "catalog:tooling",
+    "tsdown": "catalog:tooling",
+    "tsrs": "catalog:tooling",
+    "vitest": "catalog:tooling"
+  }
+}

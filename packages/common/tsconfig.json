@@ -1,0 +1,11 @@
+{
+  "extends": "@lintumi/tsconfig/base.json",
+  "compilerOptions": {
+    // The source runs in browsers and in Node: only what both have.
+    "lib": ["ES2024", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": []
+  },
+  "include": ["src"]
+}

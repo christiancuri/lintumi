@@ -1,0 +1,169 @@
+{
+  "about": "lintumi crypto test vectors, made by scripts/generate-vectors.ts. Public test keys: never use them. Binary values are base64url without padding.",
+  "bundle": {
+    "v": 1,
+    "epoch": 2,
+    "keys": {
+      "1": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "2": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+    },
+    "convKey": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8"
+  },
+  "hkdf": [
+    {
+      "name": "encryption key of epoch 1",
+      "ikm": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "salt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "info": "lintumi/v1/enc",
+      "okm": "N4qKKqGmnmTN31iFPYpYN0oeBOIVMYMWGLhIAMESjq4"
+    },
+    {
+      "name": "encryption key of epoch 2",
+      "ikm": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+      "salt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "info": "lintumi/v1/enc",
+      "okm": "zvH9e_ZUH4ONomawFvq-wd-2CgiSBz7oGExmSx1jjuA"
+    }
+  ],
+  "envelopes": [
+    {
+      "name": "message",
+      "epoch": 1,
+      "kind": "message",
+      "id": "9R_sr_PQMNPn_cbrW67Cmw",
+      "aad": "lintumi/v1|message|9R_sr_PQMNPn_cbrW67Cmw",
+      "nonce": "YGFiY2RlZmdoaWpr",
+      "plaintext": "{\"addresses\":[\"+15550100001\"],\"from\":\"+15550100001\",\"body\":\"Olá! Your code is 123456 🐦\",\"sim\":1}",
+      "ciphertextAndTag": "3ddTfRoTHrBvpkJhPJ1iV23fHqQmHsGImxwQlKjxExUw7kOW7JsdjkArFxuBTp1f8XlMkOdB_ar2etC2lFa7g8dB826Kp-U-UUNZfGX-IsEiqm6z4ycU9SgHcTg7RJYZbzYa3k9qBfzQ0oZPL8jCXuykU6Y",
+      "envelope": "v1.1.YGFiY2RlZmdoaWpr.3ddTfRoTHrBvpkJhPJ1iV23fHqQmHsGImxwQlKjxExUw7kOW7JsdjkArFxuBTp1f8XlMkOdB_ar2etC2lFa7g8dB826Kp-U-UUNZfGX-IsEiqm6z4ycU9SgHcTg7RJYZbzYa3k9qBfzQ0oZPL8jCXuykU6Y"
+    },
+    {
+      "name": "contact, second epoch",
+      "epoch": 2,
+      "kind": "contact",
+      "id": "61FeYsMMfeirIMTwgrgiHQ",
+      "aad": "lintumi/v1|contact|61FeYsMMfeirIMTwgrgiHQ",
+      "nonce": "YWJjZGVmZ2hpamts",
+      "plaintext": "{\"address\":\"+15550100001\",\"name\":\"Ana\"}",
+      "ciphertextAndTag": "sUtgrsBC9j26qQLJ1kBP4BJQoNyPAB4JeQf01jRDg32ffcwSSXvzvHgEMdms1di4v86Q74cVww",
+      "envelope": "v1.2.YWJjZGVmZ2hpamts.sUtgrsBC9j26qQLJ1kBP4BJQoNyPAB4JeQf01jRDg32ffcwSSXvzvHgEMdms1di4v86Q74cVww"
+    },
+    {
+      "name": "send command",
+      "epoch": 2,
+      "kind": "command:send:1767225600000",
+      "id": "c56a4180-65aa-42ec-a945-5fd21dec0538",
+      "aad": "lintumi/v1|command:send:1767225600000|c56a4180-65aa-42ec-a945-5fd21dec0538",
+      "nonce": "YmNkZWZnaGlqa2xt",
+      "plaintext": "{\"addresses\":[\"+15550100001\"],\"body\":\"On my way\",\"sim\":null}",
+      "ciphertextAndTag": "HwM6JlmdRlUxtHpeGcsCBOU26vFUgx7JAkgJDGbJo_h-PyF-uevVj1fSRaL5mM65U6FUOohbL8ARo_YzCqeO_FCMnNAzSnR_dh7TSQ",
+      "envelope": "v1.2.YmNkZWZnaGlqa2xt.HwM6JlmdRlUxtHpeGcsCBOU26vFUgx7JAkgJDGbJo_h-PyF-uevVj1fSRaL5mM65U6FUOohbL8ARo_YzCqeO_FCMnNAzSnR_dh7TSQ"
+    },
+    {
+      "name": "empty text",
+      "epoch": 1,
+      "kind": "message",
+      "id": "empty",
+      "aad": "lintumi/v1|message|empty",
+      "nonce": "Y2RlZmdoaWprbG1u",
+      "plaintext": "",
+      "ciphertextAndTag": "w-lEzyRanzdDr7L1v3zC0Q",
+      "envelope": "v1.1.Y2RlZmdoaWprbG1u.w-lEzyRanzdDr7L1v3zC0Q"
+    }
+  ],
+  "attachments": [
+    {
+      "epoch": 2,
+      "id": "0NHS09TV1tfY2drb3N3e3w",
+      "aad": "lintumi/v1|attachment|0NHS09TV1tfY2drb3N3e3w",
+      "nonce": "cHFyc3R1dnd4eXp7",
+      "plaintext": "-vv8_f7_AAECAwQFBgcICQoLDA0",
+      "body": "cHFyc3R1dnd4eXp71rOifD8HLbYKqGmX096Hu3Ek02dQazNE73e23ODAKYH7a1aR"
+    }
+  ],
+  "ids": {
+    "convKey": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+    "cases": [
+      {
+        "kind": "conversation",
+        "addresses": ["+15550100001"],
+        "text": "conv|+15550100001",
+        "hmac": "DAoZulQCk3r5K5qRIEApSOInYLBtWbyMSA6oyZMnKcw",
+        "id": "DAoZulQCk3r5K5qRIEApSA"
+      },
+      {
+        "kind": "conversation",
+        "addresses": ["bank", "+15550100002", "+15550100001", "40404"],
+        "text": "conv|+15550100001,+15550100002,40404,bank",
+        "hmac": "5z0dWw405p1aLeRiXn4JcKx3BSEwr6TL3OkxhWTz7Cs",
+        "id": "5z0dWw405p1aLeRiXn4JcA"
+      },
+      {
+        "kind": "conversation",
+        "addresses": ["🐦", "Ａ"],
+        "text": "conv|Ａ,🐦",
+        "hmac": "wGCtzuPGqzXIvnl1cB8A8oB6EpXnJ3bxPv5IMiVwbFY",
+        "id": "wGCtzuPGqzXIvnl1cB8A8g"
+      },
+      {
+        "kind": "message",
+        "installId": "2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b",
+        "provider": "sms",
+        "rowId": "42",
+        "text": "msg|2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b|sms|42",
+        "hmac": "9R_sr_PQMNPn_cbrW67CmzH6VScTB2D_19gQH-Bb5cI",
+        "id": "9R_sr_PQMNPn_cbrW67Cmw"
+      },
+      {
+        "kind": "message",
+        "installId": "2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b",
+        "provider": "mms",
+        "rowId": "42",
+        "text": "msg|2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b|mms|42",
+        "hmac": "lyVymkK0GTs7W1VOfC_k8rgau1R8IQNsz6EKFS_cOF0",
+        "id": "lyVymkK0GTs7W1VOfC_k8g"
+      },
+      {
+        "kind": "contact",
+        "address": "40404",
+        "text": "contact|40404",
+        "hmac": "r9HJI8QXaetCC9JdCtLuupIyY8uVUNr8O2AAgZWJn-0",
+        "id": "r9HJI8QXaetCC9JdCtLuug"
+      }
+    ]
+  },
+  "pairing": {
+    "pairingId": "oKGio6SlpqeoqaqrrK2urw",
+    "link": "lintumi://link?id=oKGio6SlpqeoqaqrrK2urw&k=BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q&s=wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t8",
+    "devicePrivateKey": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "devicePublicKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+    "phonePrivateKey": "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A",
+    "phonePublicKey": "BB8UAUa_sbJR-E9N2-DUzc_Xev2YSpUg41eUAh-DErue7JlaCLH6dwTfPcwLUKlmUmP7dxH5X5-KRJxQluR8iSs",
+    "secret": "wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t8",
+    "sharedX": "T-JDkI83iqHCppU4gi5u2QjDIl2GkldVB8ZJkBJFFQo",
+    "ikm": "T-JDkI83iqHCppU4gi5u2QjDIl2GkldVB8ZJkBJFFQrAwcLDxMXGx8jJysvMzc7P0NHS09TV1tfY2drb3N3e3w",
+    "salt": "LV679UM72JOLNc4PE7UjGGwYtcozYLbUjVShs-FAdsE",
+    "info": "lintumi/v1/pair|oKGio6SlpqeoqaqrrK2urw",
+    "key": "mmPlcMmYEbi5MyNGxeDCzdyw2-lfAMDQKXmUM7WUMzI",
+    "nonce": "eHl6e3x9fn-AgYKD",
+    "bundleJson": "{\"v\":1,\"epoch\":1,\"keys\":{\"1\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"},\"convKey\":\"QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8\"}",
+    "wrapped": "eHl6e3x9fn-AgYKD.epN0gBs_30t2aZddZwbcXqjXn3gLRo-VFtP0dUPWVGQalM13EoHzFx4XTtyshgUJfiyAu5Kbab848Tst5Z_crrZfRy1vpEV_vTfMuy6HOsBev9cMqyf1xvT-YXlkNJsNo7smnAKaOdEu-gLbYv0icroUYc6aSCftCD3FJE_ktN8TChlHXtE_bk-ea8mxNIrUklPQwQ"
+  },
+  "rotation": {
+    "deviceId": "7d9f2c4e-52a1-4b8e-9c63-0f1a2b3c4d5e",
+    "epoch": 2,
+    "devicePrivateKey": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "devicePublicKey": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+    "phonePrivateKey": "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2A",
+    "phonePublicKey": "BCYe-9NVDPBo7wE-1zZroy9db-VXtLKrzoreWMuhaKVeF4igsppWpqvsQITAyWvT3LymtQfzXb6p6YVwhHnYvck",
+    "secret": "",
+    "sharedX": "dDTyxS4NCNxzOUquPS1V1biLxXDyHMK4-LgLJz3b928",
+    "ikm": "dDTyxS4NCNxzOUquPS1V1biLxXDyHMK4-LgLJz3b928",
+    "salt": "sShADReATcyTu6fJry7gaC8Sl2JWLRntN9ZbnLskmss",
+    "info": "lintumi/v1/rotate|7d9f2c4e-52a1-4b8e-9c63-0f1a2b3c4d5e|2",
+    "key": "RmKVMNkBm_m7FzyCGov5H6ExKKpKEjt7h3qXQ6AEqrE",
+    "nonce": "eXp7fH1-f4CBgoOE",
+    "bundleJson": "{\"v\":1,\"epoch\":2,\"keys\":{\"1\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"2\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"},\"convKey\":\"QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8\"}",
+    "wrapped": "eXp7fH1-f4CBgoOE.gcRGLTp7YSWjt52IC-Bolufzep4ltoQq8-PVtE6OEVETvPtWDHovwuRUi_Yr8ZQtSCj0OvSuf_XANRnaQO0dcLm1Goma6Uog3LD5PY6apew24OV7zKkVLvNAS_bs5_cUsjI_VLKxlcUXHVx7OTeDcvW_be25kgyHYALLGomnTt1YDzO1FuYqg5Zgp-xSJbezsduEw_Y7qzPbpGTeYNtgINEF6nEUOluaouFLqkAMz16OB_sYXELU2zyG75f2on-ZPWdoFP98"
+  }
+}

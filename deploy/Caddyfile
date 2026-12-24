@@ -1,0 +1,54 @@
+# Internal router. Cloudflare terminates TLS and the tunnel sends plain HTTP to
+# caddy:80; nothing is published on the host.
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		trusted_proxies static private_ranges
+		# Set by Cloudflare. Never X-Forwarded-For: clients can start that one.
+		client_ip_headers Cf-Connecting-Ip
+	}
+}
+
+# Container health check, not routed by the tunnel.
+:8088 {
+	respond /healthz 200
+}
+
+(api) {
+	reverse_proxy api:3100 {
+		# Replaced, not appended to: the API trusts exactly this hop.
+		header_up X-Forwarded-For {client_ip}
+		# /api/v1/events is an event stream.
+		flush_interval -1
+	}
+}
+
+http://lintumi.com {
+	# The scheme the visitor used, as Cloudflare saw it.
+	@plain header X-Forwarded-Proto http
+	redir @plain https://lintumi.com{uri} 308
+
+	header Strict-Transport-Security "max-age=31536000"
+
+	handle /api/* {
+		import api
+	}
+	handle /health {
+		import api
+	}
+	handle_path /releases/* {
+		root * /srv/releases
+		header Cache-Control "no-cache"
+		header X-Content-Type-Options "nosniff"
+		file_server
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+http://www.lintumi.com {
+	redir https://lintumi.com{uri} 308
+}

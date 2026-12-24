@@ -1,0 +1,55 @@
+# lintumi production stack. Lives in /opt/lintumi on the VPS, run by deploy.sh.
+#   Ingress: Cloudflare Tunnel (cloudflared) -> caddy:80. No host ports.
+#   .env   : TUNNEL_TOKEN, mode 600
+#   .tags  : API_TAG, WEB_TAG (written by deploy.sh)
+#   api.env: API secrets (see api.env.example), mode 600
+name: lintumi
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    image: lintumi-api:${API_TAG:?run deploy.sh}
+    pull_policy: never
+    env_file: ./api.env
+    restart: unless-stopped
+    logging: *logging
+    stop_grace_period: 30s
+
+  web:
+    image: lintumi-web:${WEB_TAG:?run deploy.sh}
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Mac downloads and their update feed, copied there by apps/macos/scripts/publish.sh.
+      - ./releases:/srv/releases:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8088/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      caddy: { condition: service_healthy }

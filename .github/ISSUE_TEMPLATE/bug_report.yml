@@ -1,0 +1,33 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Never paste real texts, phone numbers, names or codes**, and check your screenshots for them."
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where
+      multiple: true
+      options: [Android, Web app, Mac, Server, Site]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: lintumi, and the phone and Android, browser or macOS
+      placeholder: lintumi 0.1.0, Android 16
+    validations:
+      required: true

@@ -1,0 +1,62 @@
+name: Windows
+
+# Tests and builds the Windows app. It publishes nothing and has no secrets: the owner signs, packs and publishes the
+# result from a Mac (docs/releasing.md).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths
+      - apps/windows/**
+      - packages/common/vectors/**
+      - VERSION
+      - .github/workflows/windows-build.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/windows
+    steps:
+      # The tests must read the same bytes as on the Mac.
+      - run: git config --global core.autocrlf false
+        working-directory: .
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The analyzers change with the SDK, and warnings are errors: the same version everywhere.
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: apps/windows/global.json
+
+      - run: dotnet test Lintumi.Portable.slnf --configuration Release
+
+      # The version comes from the VERSION file.
+      - run: ./scripts/build.ps1
+
+      # Not signed. pack.sh signs it on the owner's Mac.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lintumi-windows-unsigned
+          path: apps/windows/artifacts/build/
+          if-no-files-found: error
+          retention-days: 14

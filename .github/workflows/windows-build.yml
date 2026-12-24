@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       # The analyzers change with the SDK, and warnings are errors: the same version everywhere.
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: apps/windows/global.json
 

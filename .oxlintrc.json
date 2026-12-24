@@ -1,0 +1,98 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "promise",
+    "vitest"
+  ],
+  "options": {
+    // Type-aware rules run on tsrs: oxlint finds its `tsrs-lint` in
+    // node_modules.
+    "typeAware": true,
+    // A warning fails the run just like an error.
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "vars": "all",
+        "args": "after-used",
+        "caughtErrors": "all",
+        "ignoreRestSiblings": true,
+        "varsIgnorePattern": "^_",
+        "argsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "no-var": "error",
+    "prefer-const": "error",
+    "prefer-rest-params": "error",
+    "no-loss-of-precision": "error",
+
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-floating-promises": "error",
+    // An async function as a JSX event handler is fine (React ignores the
+    // returned promise), which is what React Hook Form's `handleSubmit` is.
+    "typescript/no-misused-promises": [
+      "error",
+      { "checksVoidReturn": { "attributes": false } }
+    ],
+    "typescript/await-thenable": "error",
+
+    // Named exports only; the overrides below list the files a tool requires
+    // to default-export.
+    "import/no-default-export": "error",
+    "import/no-duplicates": "error",
+    "import/no-cycle": "error"
+  },
+  // The Android and macOS apps have their own toolchains.
+  "ignorePatterns": ["apps/android/**", "apps/macos/**"],
+  "overrides": [
+    {
+      "files": ["apps/web/**"],
+      "plugins": ["react"],
+      "rules": {
+        "react/jsx-key": "error",
+        "react/no-children-prop": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error"
+      }
+    },
+    {
+      // Tools that load a config file read its default export.
+      "files": ["**/*.config.{ts,mts,js,mjs}"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // Log through the logger, and never cast around the type system.
+      "files": ["apps/api/src/**", "packages/common/src/**"],
+      "rules": {
+        "no-console": "error",
+        "typescript/no-unsafe-type-assertion": "error"
+      }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}", "**/test/**"],
+      "rules": { "typescript/no-unsafe-type-assertion": "off" }
+    }
+  ]
+}

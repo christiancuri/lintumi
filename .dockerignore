@@ -1,0 +1,20 @@
+# Build context is the repo root; keep it to what the images need.
+.git
+.github
+.husky
+.vscode
+.idea
+.claude
+.DS_Store
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/.env
+**/.env.*
+!**/.env.example
+apps/android
+apps/macos
+deploy
+docs
+*.log

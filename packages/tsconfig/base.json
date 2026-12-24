@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Source runs as written: Node strips the types and Vite transpiles file
+    // by file, so anything that needs a real compile step (enums, parameter
+    // properties, namespaces) is rejected.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    // Relative imports spell out the real file: "./thing.ts".
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  }
+}

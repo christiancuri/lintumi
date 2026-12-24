@@ -1,0 +1,58 @@
+{
+  "name": "lintumi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Your phone's text messages in the browser and on the Mac, end-to-end encrypted.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "prepare": "husky",
+    "env:init": "node scripts/init-env.ts",
+    "db:up": "docker compose up --detach --wait",
+    "db:down": "docker compose down",
+    "dev": "pnpm env:init && pnpm db:up && turbo run dev",
+    "build": "turbo run build",
+    "check": "turbo run typecheck test build //#typecheck:scripts //#lint //#format:check",
+    "typecheck": "turbo run typecheck //#typecheck:scripts",
+    "typecheck:scripts": "tsrs --noEmit",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:tooling",
+    "@commitlint/config-conventional": "catalog:tooling",
+    "@lintumi/tsconfig": "workspace:*",
+    "@types/node": "catalog:tooling",
+    "husky": "catalog:tooling",
+    "lint-staged": "catalog:tooling",
+    "oxfmt": "catalog:tooling",
+    "oxlint": "catalog:tooling",
+    "tsrs": "catalog:tooling",
+    "turbo": "catalog:tooling",
+    "typescript": "catalog:tooling"
+  },
+  "lint-staged": {
+    "*": "oxfmt --no-error-on-unmatched-pattern",
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": "oxlint --fix"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "stream",
+  "globalEnv": ["NODE_ENV", "CI"],
+  "tasks": {
+    // Type-aware lint reads the built packages' types from dist.
+    "//#lint": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "dependsOn": ["@lintumi/common#build"]
+    },
+    "//#format:check": {},
+    "//#typecheck:scripts": {
+      "inputs": ["scripts/**", "tsconfig.json", "packages/tsconfig/**"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "persistent": true,
+      "cache": false,
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    // Runs against a real MongoDB, so it is never cached.
+    "test:integration": {
+      "cache": false,
+      "passThroughEnv": ["TEST_MONGODB_URI"],
+      "dependsOn": ["^build"]
+    }
+  }
+}

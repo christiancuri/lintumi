@@ -1,0 +1,27 @@
+# Changelog
+
+One section for each version, for all the apps: they always come out together, with the same number. The update window
+of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
+
+## 0.2.0
+
+### Windows
+
+- New: lintumi for Windows. Your conversations, search, replies and new texts through your phone, and a card with each sign-in code over any app.
+
+### Mac
+
+- Right-click the bird in the menu bar for a menu: open lintumi, new text, check for updates, settings and quit.
+- Unlinking this Mac at the wrong moment could leave the old account behind, or make the next link miss texts. Fixed.
+
+### Android
+
+- You can link a Windows computer.
+
+## 0.1.0
+
+First version.
+
+- **Android:** an SMS and MMS app with search, codes, two SIMs and linked devices.
+- **Web:** your conversations in the browser, encrypted end to end.
+- **Mac:** codes over any app, conversations, search, replies and new texts through your phone.

@@ -18,6 +18,8 @@ for where it is going. This file is how to work on it. `AGENTS.md` is a symlink 
 - **Secrets** are never printed or committed. Local ones live in `apps/api/.env`,
   made by `pnpm env:init`.
 - **Errors** reach clients as codes from `contract/errors.ts`, never as text.
+- **One version for all apps.** Every release ships Android, macOS and Windows with the same number, even if only one
+  changed. The number is only in `VERSION`, the notes in `CHANGELOG.md`. See [docs/releasing.md](docs/releasing.md).
 - Docs, code and commits in English. Conventional Commits, no attribution lines.
 
 ## Code

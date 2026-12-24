@@ -21,6 +21,9 @@ coverage/
 keystore.properties
 *service-account*.json
 
+# Windows code signing account, local only
+.azure-signing
+
 # logs
 *.log
 

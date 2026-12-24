@@ -32,7 +32,7 @@ export const legalEn: LegalPages = {
         title: "What the server stores",
         points: [
           "Your email address. If you sign in with a password, that password only as a hash (argon2id). If you sign in with Google, the identifier of your Google account, and no password.",
-          "For each device: whether it is a phone, a browser or a Mac, its name (such as “Chrome on macOS”), when it was linked, when it was last active, its public key and, on phones, an identifier of that installation.",
+          "For each device: whether it is a phone, a browser, a Mac or a Windows PC, its name (such as “Chrome on macOS”), when it was linked, when it was last active, its public key and, on phones, an identifier of that installation.",
           "For each text: when it was sent or received, whether it came in or went out, whether it was read, its delivery status, its size, and an identifier that groups a conversation without telling with whom. The content is encrypted.",
           "Contacts and attachments, encrypted. We can see how many there are and their size.",
           "For each request a linked device makes to your phone: whether it is to send, to mark as read or to delete, when it was made, by which device, and how it ended. Its content is encrypted.",
@@ -57,6 +57,10 @@ export const legalEn: LegalPages = {
         text: "The Mac app keeps your key in the Keychain and your texts encrypted on disk. Times, identifiers and which texts were read are not encrypted there. It asks our server every hour whether there is a new version.",
       },
       {
+        title: "On your Windows PC",
+        text: "The Windows app keeps your key protected by your Windows account (DPAPI) and your texts encrypted on disk. Times, identifiers and which texts were read are not encrypted there. It asks our server every hour whether there is a new version.",
+      },
+      {
         title: "A limit you should know",
         text: "The web app itself is served by us. Encryption protects your texts from someone who reads our database, but you trust us to serve you the right code each time you open the page.",
       },
@@ -78,7 +82,7 @@ export const legalEn: LegalPages = {
     sections: [
       {
         title: "What lintumi is",
-        text: "An SMS app for Android that you can also use from a browser or a Mac. Your phone sends and receives every text, with your number and your plan. What your carrier charges for a text applies as usual.",
+        text: "An SMS app for Android that you can also use from a browser, a Mac or a Windows PC. Your phone sends and receives every text, with your number and your plan. What your carrier charges for a text applies as usual.",
       },
       {
         title: "Your account and devices",

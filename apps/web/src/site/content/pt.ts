@@ -8,7 +8,7 @@ export const pt: SiteContent = {
   meta: {
     title: "lintumi: as mensagens do seu celular, no computador",
     description:
-      "Um app de SMS para Android. Leia, responda e copie códigos em qualquer navegador ou no Mac, com criptografia de ponta a ponta.",
+      "Um app de SMS para Android. Leia, responda e copie códigos em qualquer navegador, no Mac ou no Windows, com criptografia de ponta a ponta.",
   },
   nav: {
     codes: "Códigos",
@@ -18,7 +18,7 @@ export const pt: SiteContent = {
   },
   hero: {
     title: "As mensagens do seu celular, no computador",
-    text: "O lintumi é um app de SMS para Android. Leia, responda e copie códigos em qualquer navegador ou no Mac, sem tirar o celular do bolso.",
+    text: "O lintumi é um app de SMS para Android. Leia, responda e copie códigos em qualquer navegador, no Mac ou no Windows, sem tirar o celular do bolso.",
   },
   android: {
     apk: {
@@ -31,7 +31,7 @@ export const pt: SiteContent = {
     trademark:
       "Google Play e o logotipo do Google Play são marcas registradas da Google LLC.",
   },
-  mac: { download: "Baixar para Mac" },
+  computers: { mac: "Baixar para Mac", windows: "Baixar para Windows" },
   mock: {
     messages: "Mensagens",
     search: "Buscar pessoas e mensagens",
@@ -63,7 +63,7 @@ export const pt: SiteContent = {
   },
   codes: {
     title: "O código aparece onde você vai digitar",
-    text: "Quando um banco ou um site manda um código por SMS, um pequeno cartão aparece no seu Mac. Um clique copia. A área de transferência se limpa sozinha 90 segundos depois.",
+    text: "Quando um banco ou um site manda um código por SMS, um pequeno cartão aparece no seu Mac ou PC com Windows. Um clique copia. A área de transferência se limpa sozinha 90 segundos depois.",
     enter: "Digite seu código de acesso",
     from: "Banco Aurora, no SIM 1",
     copy: "Copiar código",
@@ -78,7 +78,7 @@ export const pt: SiteContent = {
     },
     open: {
       title: "Abra no computador",
-      text: "Acesse lintumi.com em qualquer navegador ou instale o app para Mac. Ele precisa do macOS 26 e de um Mac com chip da Apple.",
+      text: "Acesse lintumi.com em qualquer navegador ou instale o app. No Mac, ele precisa do macOS 26 e de um chip da Apple; no PC, do Windows 10 (versão 1809) ou mais novo, de 64 bits.",
     },
     scan: {
       title: "Leia o QR code",
@@ -93,7 +93,7 @@ export const pt: SiteContent = {
     },
     unlink: {
       title: "Desconecte pelo celular",
-      text: "Veja todos os navegadores e Macs conectados em uma lista e remova qualquer um deles.",
+      text: "Veja todos os navegadores e computadores conectados em uma lista e remova qualquer um deles.",
     },
     server: {
       title: "O que o servidor vê",
@@ -102,7 +102,7 @@ export const pt: SiteContent = {
   },
   source: {
     title: "Código aberto, do começo ao fim",
-    text: "O app para Android, o app para Mac, o app web e o servidor estão no GitHub, com a licença AGPL. Veja como suas mensagens são criptografadas, relate um problema ou rode o seu próprio servidor.",
+    text: "Os apps para Android, Mac e Windows, o app web e o servidor estão no GitHub, com a licença AGPL. Veja como suas mensagens são criptografadas, relate um problema ou rode o seu próprio servidor.",
     button: "Ver o código no GitHub",
   },
   questions: {

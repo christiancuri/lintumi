@@ -6,14 +6,7 @@ import type { IconName } from "../components/icon.tsx";
 import { ANDROID, SOURCE_URL } from "../config.ts";
 import type { SiteContent } from "./content/en.ts";
 import { CodePicture, HeroPicture } from "./mocks.tsx";
-import {
-  AndroidButton,
-  Footer,
-  GitHubLogo,
-  MacButton,
-  SourceButton,
-  WebAppButton,
-} from "./parts.tsx";
+import { Downloads, Footer, GitHubLogo, SourceButton } from "./parts.tsx";
 
 export function Home({ t }: { t: SiteContent }) {
   return (
@@ -68,10 +61,8 @@ export function Home({ t }: { t: SiteContent }) {
         >
           <div className="min-w-0 flex-[1_1_480px]">
             <h2 className="display">{t.end.title}</h2>
-            <div className="mt-[34px] flex flex-wrap gap-3">
-              <AndroidButton t={t.android} />
-              <MacButton t={t.mac} />
-              <WebAppButton>{t.nav.openApp}</WebAppButton>
+            <div className="mt-[34px]">
+              <Downloads t={t} web />
             </div>
           </div>
           <Bird size={290} className="flex-[0_1_290px]" />
@@ -86,7 +77,7 @@ function Hero({ t }: { t: SiteContent }) {
   const link = "py-2.5 text-base font-medium hover:underline";
   return (
     <div className="gutter bg-brand text-white">
-      <header className="flex flex-wrap items-center gap-x-8 gap-y-2 py-[22px]">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 py-[22px] md:gap-x-8">
         <span className="flex flex-1 items-center gap-3">
           <Bird size={40} />
           <span className="text-[23px] font-semibold">lintumi</span>
@@ -119,7 +110,7 @@ function Hero({ t }: { t: SiteContent }) {
         </a>
         <a
           href="/app"
-          className="inline-flex h-[46px] items-center rounded-xl bg-white px-5 text-base font-semibold text-brand-dark"
+          className="inline-flex h-[46px] items-center rounded-xl bg-white px-4 text-base font-semibold text-brand-dark md:px-5"
         >
           {t.nav.openApp}
         </a>
@@ -132,10 +123,7 @@ function Hero({ t }: { t: SiteContent }) {
           <p className="mt-[26px] mb-8 max-w-[480px] text-xl leading-normal">
             {t.hero.text}
           </p>
-          <div className="flex flex-wrap gap-3">
-            <AndroidButton t={t.android} />
-            <MacButton t={t.mac} />
-          </div>
+          <Downloads t={t} />
         </div>
         <HeroPicture t={t.mock} />
       </div>

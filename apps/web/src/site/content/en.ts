@@ -7,7 +7,7 @@ export const en = {
   meta: {
     title: "lintumi: your phone's texts, on your computer",
     description:
-      "An SMS app for Android. Read, reply and copy codes from any browser or from your Mac, encrypted end to end.",
+      "An SMS app for Android. Read, reply and copy codes from any browser, a Mac or a Windows PC, encrypted end to end.",
   },
   nav: {
     codes: "Codes",
@@ -17,7 +17,7 @@ export const en = {
   },
   hero: {
     title: "Your phone’s texts, on your computer",
-    text: "lintumi is an SMS app for Android. Read, reply and copy codes from any browser or from your Mac, with the phone still in your pocket.",
+    text: "lintumi is an SMS app for Android. Read, reply and copy codes from any browser, a Mac or a Windows PC, with the phone still in your pocket.",
   },
   android: {
     apk: { top: "APK, not on Google Play yet", main: "Download for Android" },
@@ -27,7 +27,7 @@ export const en = {
     trademark:
       "Google Play and the Google Play logo are trademarks of Google LLC.",
   },
-  mac: { download: "Download for Mac" },
+  computers: { mac: "Download for Mac", windows: "Download for Windows" },
   mock: {
     messages: "Messages",
     search: "Search people and texts",
@@ -62,7 +62,7 @@ export const en = {
   },
   codes: {
     title: "The code shows up where you type it",
-    text: "When a bank or a site texts you a code, a small card appears on your Mac. Click once to copy it. The clipboard clears itself 90 seconds later.",
+    text: "When a bank or a site texts you a code, a small card appears on your Mac or Windows PC. Click once to copy it. The clipboard clears itself 90 seconds later.",
     enter: "Enter your access code",
     from: "Banco Aurora, to SIM 1",
     copy: "Copy Code",
@@ -77,7 +77,7 @@ export const en = {
     },
     open: {
       title: "Open it on your computer",
-      text: "Go to lintumi.com in any browser, or install the Mac app. It needs macOS 26 and Apple silicon.",
+      text: "Go to lintumi.com in any browser, or install the app. On a Mac it needs macOS 26 and Apple silicon; on a PC, 64-bit Windows 10 (version 1809) or later.",
     },
     scan: {
       title: "Scan the QR code",
@@ -92,7 +92,7 @@ export const en = {
     },
     unlink: {
       title: "Unlink from the phone",
-      text: "See every linked browser and Mac in one list, and remove any of them.",
+      text: "See every linked browser and computer in one list, and remove any of them.",
     },
     server: {
       title: "What the server does see",
@@ -101,7 +101,7 @@ export const en = {
   },
   source: {
     title: "Open source, all of it",
-    text: "The Android app, the Mac app, the web app and the server are on GitHub, under the AGPL license. Read how your texts are encrypted, report a problem or run your own server.",
+    text: "The apps for Android, Mac and Windows, the web app and the server are on GitHub, under the AGPL license. Read how your texts are encrypted, report a problem or run your own server.",
     button: "See the code on GitHub",
   },
   questions: {

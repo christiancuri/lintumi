@@ -1,13 +1,19 @@
 import type { ReactNode } from "react";
 
 import { Icon } from "../components/icon.tsx";
-import { ANDROID, AUTHOR_URL, MAC_URL, SOURCE_URL } from "../config.ts";
+import {
+  ANDROID,
+  AUTHOR_URL,
+  MAC_URL,
+  SOURCE_URL,
+  WINDOWS_URL,
+} from "../config.ts";
 import type { SiteContent } from "./content/en.ts";
 
 const BADGE =
-  "inline-flex h-[60px] items-center gap-3 rounded-xl border border-[#a6a6a6] bg-black pr-5 pl-4 whitespace-nowrap text-white";
+  "inline-flex h-[60px] items-center justify-center gap-3 rounded-xl border border-[#a6a6a6] bg-black pr-5 pl-4 whitespace-nowrap text-white";
 const BUTTON =
-  "inline-flex h-[60px] items-center gap-2.5 rounded-xl border px-[22px] text-[17px] font-semibold whitespace-nowrap";
+  "inline-flex h-[60px] items-center justify-center gap-2.5 rounded-xl border px-[18px] text-[17px] font-semibold whitespace-nowrap";
 
 function PlayLogo() {
   return (
@@ -57,7 +63,7 @@ function TwoLines({ top, main }: { top: string; main: string }) {
 }
 
 /** The Play badge only once Google has approved the app: see config.ts. */
-export function AndroidButton({ t }: { t: SiteContent["android"] }) {
+function AndroidButton({ t }: { t: SiteContent["android"] }) {
   if (ANDROID.stage === "released") {
     return (
       <a href={ANDROID.url} aria-label={t.playLabel} className={BADGE}>
@@ -75,24 +81,38 @@ export function AndroidButton({ t }: { t: SiteContent["android"] }) {
   );
 }
 
-export function MacButton({ t }: { t: SiteContent["mac"] }) {
-  return (
-    <a
-      href={MAC_URL}
-      className={`${BUTTON} border-white bg-white text-[#0b1614]`}
-    >
-      <Icon name="laptop" size={21} />
-      {t.download}
-    </a>
-  );
+interface DownloadsProps {
+  t: SiteContent;
+  /** Also a button that opens the web app. */
+  web?: boolean;
 }
 
-export function WebAppButton({ children }: { children: ReactNode }) {
+/** The phone in one row, the computers in the next; one column on a phone. */
+export function Downloads({ t, web = false }: DownloadsProps) {
+  const row = "flex flex-wrap gap-3 *:grow";
+  const computer = `${BUTTON} border-white bg-white text-[#0b1614]`;
   return (
-    <a href="/app" className={`${BUTTON} border-[#8ccbc5] text-white`}>
-      <Icon name="globe" size={21} />
-      {children}
-    </a>
+    <div className="flex max-w-[540px] flex-col gap-3">
+      <div className={row}>
+        <AndroidButton t={t.android} />
+        {web && (
+          <a href="/app" className={`${BUTTON} border-[#8ccbc5] text-white`}>
+            <Icon name="globe" size={21} />
+            {t.nav.openApp}
+          </a>
+        )}
+      </div>
+      <div className={row}>
+        <a href={MAC_URL} className={computer}>
+          <Icon name="laptop" size={21} />
+          {t.computers.mac}
+        </a>
+        <a href={WINDOWS_URL} className={computer}>
+          <Icon name="desktop" size={21} />
+          {t.computers.windows}
+        </a>
+      </div>
+    </div>
   );
 }
 

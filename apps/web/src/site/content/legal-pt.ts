@@ -16,7 +16,7 @@ export const legalPt: LegalPages = {
         title: "O que o servidor guarda",
         points: [
           "Seu e-mail. Se você entra com senha, essa senha apenas como hash (argon2id). Se você entra com o Google, o identificador da sua conta do Google, e nenhuma senha.",
-          "De cada aparelho: se é um celular, um navegador ou um Mac, o nome (como “Chrome no macOS”), quando foi conectado, quando esteve ativo pela última vez, a chave pública e, nos celulares, um identificador daquela instalação.",
+          "De cada aparelho: se é um celular, um navegador, um Mac ou um PC com Windows, o nome (como “Chrome no macOS”), quando foi conectado, quando esteve ativo pela última vez, a chave pública e, nos celulares, um identificador daquela instalação.",
           "De cada mensagem: quando foi enviada ou recebida, se entrou ou saiu, se foi lida, a situação da entrega, o tamanho e um identificador que agrupa a conversa sem dizer com quem ela é. O conteúdo é criptografado.",
           "Contatos e anexos, criptografados. Conseguimos ver quantos são e o tamanho deles.",
           "De cada pedido que um aparelho conectado faz ao seu celular: se é para enviar, marcar como lida ou excluir, quando foi feito, por qual aparelho e como terminou. O conteúdo é criptografado.",
@@ -41,6 +41,10 @@ export const legalPt: LegalPages = {
         text: "O app para Mac guarda sua chave nas Chaves do macOS e suas mensagens criptografadas no disco. Horários, identificadores e quais mensagens foram lidas não são criptografados ali. A cada hora ele pergunta ao nosso servidor se há uma versão nova.",
       },
       {
+        title: "No seu PC com Windows",
+        text: "O app para Windows guarda sua chave protegida pela sua conta do Windows (DPAPI) e suas mensagens criptografadas no disco. Horários, identificadores e quais mensagens foram lidas não são criptografados ali. A cada hora ele pergunta ao nosso servidor se há uma versão nova.",
+      },
+      {
         title: "Um limite que você deve conhecer",
         text: "O próprio app web é servido por nós. A criptografia protege suas mensagens de quem ler nosso banco de dados, mas você confia que vamos entregar o código certo cada vez que abre a página.",
       },
@@ -62,7 +66,7 @@ export const legalPt: LegalPages = {
     sections: [
       {
         title: "O que é o lintumi",
-        text: "Um app de SMS para Android que você também pode usar em um navegador ou em um Mac. Quem envia e recebe cada mensagem é o seu celular, com o seu número e o seu plano. O que a sua operadora cobra por mensagem continua valendo.",
+        text: "Um app de SMS para Android que você também pode usar em um navegador, em um Mac ou em um PC com Windows. Quem envia e recebe cada mensagem é o seu celular, com o seu número e o seu plano. O que a sua operadora cobra por mensagem continua valendo.",
       },
       {
         title: "Sua conta e seus aparelhos",

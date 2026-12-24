@@ -9,6 +9,9 @@ export const AUTHOR_URL = "https://christiancuri.dev";
 /** The notarized disk image: always the newest version. */
 export const MAC_URL = `${SITE_URL}/releases/lintumi.dmg`;
 
+/** The signed installer: always the newest version. */
+export const WINDOWS_URL = `${SITE_URL}/releases/windows/lintumi-setup.exe`;
+
 interface Release {
   stage: /** The APK on GitHub: the app is not on Google Play yet. */
     | "apk"

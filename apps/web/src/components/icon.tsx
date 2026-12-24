@@ -34,6 +34,12 @@ const ICONS = {
       <path d="M2 19.5h20" />
     </>
   ),
+  desktop: (
+    <>
+      <rect x="3" y="4" width="18" height="12.5" rx="2" />
+      <path d="M12 16.5V20M8 20.5h8" />
+    </>
+  ),
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />

@@ -1,0 +1,103 @@
+# lintumi for macOS, for XcodeGen. The source of truth for identifiers, signing and Info.plist keys.
+# Run `make gen` after a change; never edit the generated project.
+name: Lintumi
+
+options:
+  bundleIdPrefix: com.lintumi
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+  developmentLanguage: en
+
+packages:
+  LintumiKit:
+    path: Packages/LintumiKit
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    # Keep in sync with SPARKLE_VERSION in scripts/sparkle-tools.sh.
+    exactVersion: 2.10.0
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ARCHS: arm64
+    EXCLUDED_ARCHS: x86_64
+    ONLY_ACTIVE_ARCH: "YES"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    # No team in the repository: the Makefile passes it from $TEAM_ID or the gitignored .team-id.
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: Apple Development
+    DEVELOPMENT_TEAM: "$(TEAM_ID)"
+    ENABLE_HARDENED_RUNTIME: "YES"
+    DEAD_CODE_STRIPPING: "YES"
+    MARKETING_VERSION: "0.1.0"
+    # Placeholder for local builds; Release builds fail with it (see preBuildScripts).
+    CURRENT_PROJECT_VERSION: "1"
+    # EdDSA public key of `make sparkle-key`. Another one would lock out every installed copy. Empty: no updates.
+    SPARKLE_PUBLIC_KEY: "cn/rzJBHQ0eiasBFQI4tzdtAxgss8tBs+qh5R04R4fA="
+  configs:
+    Debug:
+      LINTUMI_SERVER: http://localhost:3100
+    Release:
+      LINTUMI_SERVER: https://lintumi.com
+
+targets:
+  Lintumi:
+    type: application
+    platform: macOS
+    sources:
+      - path: Lintumi
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: LintumiKit
+      - package: Sparkle
+    preBuildScripts:
+      # Sparkle compares CFBundleVersion: a Release build needs a real number that only grows.
+      - name: Require release build number
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Release" ] && [ "$CURRENT_PROJECT_VERSION" = "1" ]; then
+            echo "error: Release builds need a real build number. Use make build-release or scripts/release.sh."
+            exit 1
+          fi
+    settings:
+      base:
+        PRODUCT_NAME: lintumi
+        PRODUCT_MODULE_NAME: Lintumi
+        PRODUCT_BUNDLE_IDENTIFIER: com.lintumi.mac
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: "YES"
+    info:
+      path: Lintumi/Info.plist
+      properties:
+        CFBundleDisplayName: lintumi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        LSApplicationCategoryType: public.app-category.social-networking
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # Menu bar only. In the Dock while a window is open.
+        LSUIElement: true
+        NSHumanReadableCopyright: © Christian Curi
+        NSAppTransportSecurity:
+          # Only for an API on this Mac; everything else needs https.
+          NSAllowsLocalNetworking: true
+        LintumiServer: $(LINTUMI_SERVER)
+        SUFeedURL: https://lintumi.com/releases/appcast.xml
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 3600
+
+schemes:
+  Lintumi:
+    build:
+      targets:
+        Lintumi: all
+    run:
+      config: Debug
+    archive:
+      config: Release

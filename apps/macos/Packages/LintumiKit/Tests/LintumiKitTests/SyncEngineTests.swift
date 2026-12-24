@@ -1,0 +1,171 @@
+import Foundation
+@testable import LintumiKit
+import Testing
+
+extension SyncEngine {
+    func holdPosting() { isFlushing = true }
+}
+
+@Suite(.timeLimit(.minutes(1))) struct SyncEngineTests {
+    private let url = URL(string: "http://localhost:1")!
+
+    private func engine(_ server: FakeServer, directory: URL? = nil, account: Account? = nil) async throws -> SyncEngine {
+        let account = try account ?? .test(), accounts = MemoryAccounts(account)
+        await server.on("GET devices") { _ in (200, "{\"devices\":[],\"epoch\":1}") }
+        return try SyncEngine(
+            account: account, api: APIClient(server: url, transport: server, store: accounts, account: account), accounts: accounts, directory: directory
+        )
+    }
+
+    private func page(_ messages: [String], seq: Int, more: Bool = false) -> String {
+        "{\"messages\":[\(messages.joined(separator: ","))],\"contacts\":[],\"commands\":[],\"seq\":\(seq),\"hasMore\":\(more)}"
+    }
+
+    private func message(_ id: String, _ body: String, account: Account, seq: Int, at: Date = Date()) throws -> String {
+        let payload = try JSONEncoder().encode(MessagePayload(addresses: ["40404"], from: "40404", body: body, sim: 1))
+        let envelope = try KeyRing(account.bundle).seal(payload, kind: .message, id: id)
+        let message = Message(
+            id: id, conversationId: "c", direction: .incoming, at: at.milliseconds, read: false, status: .received, payload: envelope, seq: Int64(seq)
+        )
+        return try #require(String(bytes: JSONEncoder().encode(message), encoding: .utf8))
+    }
+
+    @Test func historyIsSilentAndNewTextsArriveOnce() async throws {
+        let server = FakeServer(), account = try Account.test()
+        let first = try page([message("a", "Your code: 111-222", account: account, seq: 1)], seq: 1, more: true)
+        let second = try page([message("b", "Your code: 333-444", account: account, seq: 2)], seq: 2)
+        let third = try page([
+            message("c", "Your code: 555-666", account: account, seq: 3), message("a", "Your code: 111-222", account: account, seq: 4),
+        ], seq: 4)
+        await server.on("GET sync/changes") { request in
+            switch request.url?.query()?.contains("since=0") {
+            case true: (200, first)
+            default: (200, request.url?.query()?.contains("since=1") == true ? second : third)
+            }
+        }
+        let engine = try await engine(server, account: account)
+        let run = Task { await engine.run() }
+        defer { run.cancel() }
+        var arrived: [String] = [], phone: PhoneStatus?, synced = 0
+        for await event in engine.events {
+            if case let .arrived(item, _) = event { arrived.append(item.code ?? ""); break }
+            if case let .phone(status) = event { phone = status }
+            if case .synced = event {
+                synced += 1
+                if synced == 1 { await server.change(4) }
+            }
+        }
+        #expect(arrived == ["555666"])
+        #expect(phone?.online == false)
+        #expect(await engine.inbox.conversations[0].items.count == 3)
+    }
+
+    @Test func aTextWaitsForTheServerAndKeepsItsID() async throws {
+        let server = FakeServer(), engine = try await engine(server)
+        let id = try await engine.send(to: ["40404"], body: "Yes", sim: nil)
+        #expect(id == id.lowercased())
+        #expect(await engine.inbox.conversations[0].last?.delivery == .waitingServer)
+        await server.on("POST commands") { request in
+            var body = try #require(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
+            body.merge(["state": "queued", "createdAt": 5, "deviceId": "device", "seq": 7], uniquingKeysWith: { $1 })
+            body["errorCode"] = NSNull()
+            body["messageId"] = NSNull()
+            return (201, String(bytes: try JSONSerialization.data(withJSONObject: body), encoding: .utf8) ?? "")
+        }
+        while await engine.isFlushing { try await Task.sleep(for: .milliseconds(5)) }
+        await engine.flush()
+        let item = await engine.inbox.conversations[0].last
+        #expect(item?.id == id && item?.delivery == .waitingPhone)
+    }
+
+    @Test func aTextThatNeverLeftCanBeTakenBack() async throws {
+        let engine = try await engine(FakeServer())
+        await engine.holdPosting()
+        let id = try await engine.send(to: ["40404"], body: "Yes", sim: nil)
+        #expect(await engine.inbox.conversations.count == 1)
+        try await engine.cancel(command: id)
+        #expect(await engine.inbox.conversations.isEmpty)
+    }
+
+    @Test func nothingReadableIsWrittenToDisk() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)")
+        defer { try? RecordStore.remove(directory: directory) }
+        let server = FakeServer(), account = try Account.test()
+        let engine = try await engine(server, directory: directory, account: account)
+        let secret = "unmistakable-words"
+        let only = try page([message("a", secret, account: account, seq: 1)], seq: 1)
+        await server.on("GET sync/changes") { _ in (200, only) }
+        try await engine.pull()
+        _ = try await engine.send(to: ["+15550100001"], body: secret, sim: 1)
+        #expect(await engine.inbox.conversations.count == 2)
+        for name in try FileManager.default.contentsOfDirectory(atPath: directory.path()) {
+            let data = try Data(contentsOf: directory.appending(path: name))
+            #expect(data.range(of: Data(secret.utf8)) == nil && data.range(of: Data("5550100001".utf8)) == nil, "\(name)")
+        }
+        // A second start reads it all back.
+        let again = try await self.engine(FakeServer(), directory: directory, account: account)
+        let run = Task { await again.run() }
+        for await event in again.events { if case let .inbox(inbox) = event { #expect(inbox.conversations.count == 2); break } }
+        run.cancel()
+    }
+
+    /// Answers `GET keys/me` with this bundle, wrapped for the account's Mac as the phone does.
+    private func rotate(_ server: FakeServer, _ account: Account, to json: Data, epoch: Int = 2) async throws {
+        let wrapped = try Wrap.seal(
+            json, for: Base64URL.encode(account.privateKey().publicKey.x963Representation), context: .rotate(deviceID: account.deviceID, epoch: epoch)
+        )
+        let answer = "{\"epoch\":\(epoch),\"publicKey\":\"\(wrapped.publicKey)\",\"wrapped\":\"\(wrapped.wrapped)\"}"
+        await server.on("GET keys/me") { _ in (200, answer) }
+    }
+
+    private func refusals(_ engine: SyncEngine) async -> Bool? {
+        for await event in engine.events { if case let .keyRefused(value) = event { return value } }
+        return nil
+    }
+
+    enum Forgery: CaseIterable { case otherKeys, missingOldKey, otherConvKey, notABundle, forAnotherDevice }
+
+    @Test(arguments: Forgery.allCases) func aForgedKeyIsRefusedAndSaysSo(_ forgery: Forgery) async throws {
+        let server = FakeServer(), account = try Account.test(), made = Base64URL.encode(Data(count: 32))
+        var forged = account.bundle
+        forged.epoch = 2
+        forged.keys["2"] = made
+        switch forgery {
+        case .otherKeys: forged.keys["1"] = made
+        case .missingOldKey: forged.keys["1"] = nil
+        case .otherConvKey: forged.convKey = made
+        case .notABundle, .forAnotherDevice: break
+        }
+        let json = try forgery == .notABundle ? Data("{}".utf8) : JSONEncoder().encode(forged)
+        try await rotate(server, forgery == .forAnotherDevice ? .test() : account, to: json)
+        var other = account
+        other.bundle = forged
+        let odd = try page([message("a", "Hi", account: other, seq: 1)], seq: 1)
+        await server.on("GET sync/changes") { _ in (200, odd) }
+        let engine = try await engine(server, account: account)
+        try await engine.pull()
+        #expect(await engine.ring.bundle == account.bundle)
+        #expect(await engine.inbox.conversations.isEmpty)
+        #expect(await refusals(engine) == true)
+    }
+
+    @Test func aGoodKeyAfterARefusedOneClearsTheNotice() async throws {
+        let server = FakeServer(), account = try Account.test(), made = Base64URL.encode(Data(count: 32))
+        var good = account
+        good.bundle.epoch = 2
+        good.bundle.keys["2"] = made
+        var forged = good.bundle
+        forged.convKey = made
+        let first = try page([message("a", "Hi", account: good, seq: 1)], seq: 1)
+        await server.on("GET sync/changes") { _ in (200, first) }
+        let engine = try await engine(server, account: account)
+        try await rotate(server, account, to: JSONEncoder().encode(forged))
+        try await engine.pull()
+        #expect(await refusals(engine) == true)
+        try await rotate(server, account, to: JSONEncoder().encode(good.bundle))
+        try await engine.pull()
+        #expect(await refusals(engine) == false)
+        #expect(await engine.ring.bundle == good.bundle)
+        #expect(await engine.inbox.conversations.count == 1)
+    }
+}

@@ -1,0 +1,100 @@
+<UserControl
+    x:Class="Lintumi.App.Main.ListPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels"
+    xmlns:main="using:Lintumi.App.Main">
+  <Grid Background="{ThemeResource SurfaceBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid Padding="20,18,20,0" ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="Title" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" FontSize="20" Style="{StaticResource BoldText}" />
+      <Button x:Name="NewButton" Grid.Column="1" Click="OnNew" Style="{StaticResource TealButton}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock FontSize="16" Style="{StaticResource IconText}" Text="&#xE005;" />
+          <TextBlock x:Name="NewText" Style="{StaticResource PlainText}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <Grid Grid.Row="1" Height="36" Margin="20,16,20,8" Padding="14,0" Background="{ThemeResource MistBrush}" ColumnSpacing="10" CornerRadius="10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock FontSize="17" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource IconText}" Text="&#xE006;" />
+      <TextBox x:Name="SearchBox" Grid.Column="1" KeyDown="OnSearchKeyDown" Style="{StaticResource PlainTextBox}" TextChanged="OnSearchChanged" />
+      <TextBlock x:Name="SearchHint" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Style="{StaticResource TinyText}" Text="Ctrl K" />
+      <Button x:Name="ClearButton" Grid.Column="2" Width="24" Height="24" Margin="0,0,-6,0" Click="OnClear" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource PlainButton}">
+        <TextBlock FontSize="15" Style="{StaticResource IconText}" Text="&#xE007;" />
+      </Button>
+    </Grid>
+
+    <StackPanel x:Name="Filters" Grid.Row="2" Margin="16,0,16,8" Orientation="Horizontal" Spacing="2">
+      <RadioButton x:Name="AllFilter" Checked="OnFilter" GroupName="Filters" Style="{StaticResource ChoiceItem}" />
+      <RadioButton x:Name="UnreadFilter" Checked="OnFilter" GroupName="Filters" Style="{StaticResource ChoiceItem}" />
+      <RadioButton x:Name="PeopleFilter" Checked="OnFilter" GroupName="Filters" Style="{StaticResource ChoiceItem}" />
+      <RadioButton x:Name="CodesFilter" Checked="OnFilter" GroupName="Filters" Style="{StaticResource ChoiceItem}" />
+    </StackPanel>
+
+    <!-- Stays until this PC is linked again: new texts may not open, and there is nothing else to do about it. -->
+    <Grid x:Name="KeyBanner" Grid.Row="3" Margin="20,4,20,12" Padding="14,12" Background="{ThemeResource MistBrush}" ColumnSpacing="12" CornerRadius="14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock VerticalAlignment="Top" FontSize="18" Foreground="{ThemeResource DangerBrush}" Style="{StaticResource IconText}" Text="&#xE00A;" />
+      <StackPanel Grid.Column="1" Spacing="4">
+        <TextBlock x:Name="KeyText" AutomationProperties.LiveSetting="Polite" Foreground="{ThemeResource DangerBrush}" Style="{StaticResource SmallText}" TextWrapping="Wrap" />
+        <Button x:Name="KeyButton" Margin="-4,0,0,0" Click="OnKeySettings" Foreground="{ThemeResource DangerBrush}" Style="{StaticResource LinkButton}" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock x:Name="Empty" Grid.Row="4" Margin="22,24" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource BodyText}" />
+    <ListView
+        x:Name="List"
+        Grid.Row="4"
+        Padding="10,0,10,12"
+        ContainerContentChanging="OnContainerChanging"
+        ContextRequested="OnContextRequested"
+        IsItemClickEnabled="True"
+        ItemClick="OnItemClick"
+        SelectionChanged="OnSelectionChanged"
+        SingleSelectionFollowsFocus="False">
+      <ListView.ItemContainerTransitions>
+        <TransitionCollection />
+      </ListView.ItemContainerTransitions>
+      <ListView.ItemTemplateSelector>
+        <controls:RowTemplates>
+          <controls:RowTemplates.Conversation>
+            <DataTemplate x:DataType="vm:Row">
+              <main:ConversationRowView Row="{x:Bind}" />
+            </DataTemplate>
+          </controls:RowTemplates.Conversation>
+          <controls:RowTemplates.Code>
+            <DataTemplate x:DataType="vm:Row">
+              <controls:CodeRowView Row="{x:Bind}" />
+            </DataTemplate>
+          </controls:RowTemplates.Code>
+          <controls:RowTemplates.Person>
+            <DataTemplate x:DataType="vm:Row">
+              <main:PersonRowView Row="{x:Bind}" />
+            </DataTemplate>
+          </controls:RowTemplates.Person>
+        </controls:RowTemplates>
+      </ListView.ItemTemplateSelector>
+    </ListView>
+  </Grid>
+</UserControl>

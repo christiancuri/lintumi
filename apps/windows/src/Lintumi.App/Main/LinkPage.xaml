@@ -1,0 +1,111 @@
+<UserControl
+    x:Class="Lintumi.App.Main.LinkPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels">
+  <!-- The first screen: a code for the phone to scan. -->
+  <UserControl.Resources>
+    <Style x:Key="LinkText" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource RegularFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Foreground" Value="{StaticResource WhiteBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="LinkStrongText" TargetType="TextBlock" BasedOn="{StaticResource LinkText}">
+      <Setter Property="FontFamily" Value="{StaticResource SemiboldFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </UserControl.Resources>
+  <Grid Padding="56,20,56,28" Background="{StaticResource BrandBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <controls:BirdMark Width="34" />
+      <TextBlock VerticalAlignment="Center" FontSize="20" Style="{StaticResource LinkStrongText}" Text="lintumi" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" MaxWidth="912" VerticalAlignment="Center" ColumnSpacing="72">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center" Spacing="16">
+        <TextBlock
+            x:Name="Heading"
+            AutomationProperties.HeadingLevel="Level1"
+            FontFamily="{StaticResource BoldFont}"
+            FontSize="44"
+            FontWeight="Bold"
+            LineHeight="50"
+            Style="{StaticResource LinkText}" />
+        <TextBlock x:Name="Unlinked" Style="{StaticResource LinkStrongText}" />
+        <Grid ColumnSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock MinWidth="17" Style="{StaticResource LinkText}" Text="1." />
+          <TextBlock x:Name="Step1" Grid.Column="1" Style="{StaticResource LinkText}" />
+        </Grid>
+        <Grid ColumnSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock MinWidth="17" Style="{StaticResource LinkText}" Text="2." />
+          <TextBlock x:Name="Step2" Grid.Column="1" Style="{StaticResource LinkText}" />
+        </Grid>
+        <Grid ColumnSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock MinWidth="17" Style="{StaticResource LinkText}" Text="3." />
+          <TextBlock x:Name="Step3" Grid.Column="1" Style="{StaticResource LinkText}" />
+        </Grid>
+        <Grid Margin="0,8,0,0" ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock VerticalAlignment="Top" Foreground="{StaticResource WhiteBrush}" Style="{StaticResource IconText}" Text="&#xE00A;" />
+          <TextBlock x:Name="Promise" Grid.Column="1" FontSize="14" Style="{StaticResource LinkText}" />
+        </Grid>
+        <TextBlock x:Name="Notice" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource LinkStrongText}" />
+      </StackPanel>
+
+      <Border x:Name="Card" Grid.Column="1" Width="400" Height="400" Background="{StaticResource WhiteBrush}" CornerRadius="32">
+        <Grid>
+          <ProgressRing x:Name="Preparing" Foreground="{StaticResource BrandBrush}" />
+          <Grid x:Name="Code" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <controls:QrView x:Name="Qr" />
+            <Border Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource WhiteBrush}" CornerRadius="18">
+              <controls:BirdBadge Width="54" Height="54" />
+            </Border>
+          </Grid>
+          <StackPanel x:Name="Offline" Padding="40" VerticalAlignment="Center" Spacing="14">
+            <TextBlock HorizontalAlignment="Center" FontSize="36" Foreground="{StaticResource DarkInkBrush}" Style="{StaticResource IconText}" Text="&#xE009;" />
+            <TextBlock x:Name="OfflineText" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource DarkInkBrush}" Style="{StaticResource LinkText}" TextAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Button x:Name="ServerButton" Grid.Row="2" Margin="-6,0,0,0" Padding="6,4" HorizontalAlignment="Left" FontSize="13" Foreground="{StaticResource WhiteBrush}" Opacity="0.85" Style="{StaticResource PlainButton}">
+      <Button.Flyout>
+        <Flyout Placement="Top" Opening="OnServerOpening">
+          <StackPanel Width="300" Spacing="10">
+            <TextBlock x:Name="ServerTitle" Style="{StaticResource SemiboldText}" />
+            <TextBox x:Name="ServerBox" KeyDown="OnServerKeyDown" TextChanged="OnServerChanged" />
+            <TextBlock x:Name="ServerHelp" Style="{StaticResource SmallText}" TextWrapping="Wrap" />
+            <Button x:Name="SaveButton" Click="OnServerSaved" Style="{StaticResource TealButton}" />
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+  </Grid>
+</UserControl>

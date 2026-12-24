@@ -1,0 +1,39 @@
+<controls:RowView
+    x:Class="Lintumi.App.Main.ConversationRowView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels">
+  <Grid x:Name="Line" Padding="10" ColumnSpacing="12">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <controls:AvatarView x:Name="Circle" />
+    <Grid Grid.Column="1" VerticalAlignment="Center" ColumnSpacing="8" RowSpacing="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="Title" FontSize="15" Style="{StaticResource MediumText}" />
+      <TextBlock x:Name="Date" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource TinyText}" />
+      <TextBlock x:Name="UnreadDate" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource TealBrush}" Style="{StaticResource TinyText}" />
+      <Grid Grid.Row="1" Grid.ColumnSpan="2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="ProblemIcon" Margin="0,0,5,0" FontSize="13" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource IconText}" />
+        <TextBlock x:Name="Preview" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SmallText}" TextWrapping="NoWrap" />
+        <Border x:Name="CodeBox" Grid.Column="2" Margin="8,0,0,0" Padding="8,2" Background="{ThemeResource CodeSoftBrush}" CornerRadius="8">
+          <TextBlock x:Name="Code" FontSize="12" Foreground="{ThemeResource CodeInkBrush}" Style="{StaticResource CodeText}" />
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+</controls:RowView>

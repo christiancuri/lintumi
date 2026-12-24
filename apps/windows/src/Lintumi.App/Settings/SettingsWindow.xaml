@@ -1,0 +1,61 @@
+<Window
+    x:Class="Lintumi.App.Settings.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels">
+  <Grid x:Name="Root" Style="{StaticResource NavRoot}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid x:Name="Strip" Height="32" Padding="12,0" ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <controls:BirdBadge Width="16" Height="16" />
+      <TextBlock x:Name="StripTitle" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Style="{StaticResource BodyText}" />
+    </Grid>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="211" />
+        <ColumnDefinition Width="1" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <StackPanel x:Name="Panes" Padding="12" Spacing="2">
+        <RadioButton x:Name="GeneralItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE015;" />
+            <TextBlock x:Name="GeneralText" Style="{StaticResource PlainText}" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="CodesItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE001;" />
+            <TextBlock x:Name="CodesText" Style="{StaticResource PlainText}" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="PhoneItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE008;" />
+            <TextBlock x:Name="PhoneText" Style="{StaticResource PlainText}" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="AboutItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE016;" />
+            <TextBlock x:Name="AboutText" Style="{StaticResource PlainText}" />
+          </StackPanel>
+        </RadioButton>
+      </StackPanel>
+      <Border Grid.Column="1" Background="{ThemeResource LineBrush}" />
+      <ScrollViewer Grid.Column="2" Background="{ThemeResource BackgroundBrush}">
+        <StackPanel Padding="32,24,32,28" Spacing="18">
+          <TextBlock x:Name="PaneTitle" AutomationProperties.HeadingLevel="Level1" FontSize="22" Style="{StaticResource BoldText}" />
+          <ContentControl x:Name="Host" HorizontalContentAlignment="Stretch" IsTabStop="False" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Window>

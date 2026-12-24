@@ -1,0 +1,22 @@
+<UserControl
+    x:Class="Lintumi.App.Settings.SettingRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels"
+    IsTabStop="False">
+  <StackPanel>
+    <Border x:Name="Line" Style="{StaticResource Divider}" />
+    <Grid Padding="18,14" ColumnSpacing="20">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center" Spacing="1">
+        <TextBlock x:Name="TitleText" Style="{StaticResource SemiboldText}" TextWrapping="Wrap" />
+        <TextBlock x:Name="DetailText" Style="{StaticResource SmallText}" TextWrapping="Wrap" Visibility="Collapsed" />
+      </StackPanel>
+      <ContentPresenter x:Name="Presenter" Grid.Column="1" VerticalAlignment="Center" />
+    </Grid>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,22 @@
+<UserControl
+    x:Class="Lintumi.App.Settings.AboutPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels"
+    xmlns:settings="using:Lintumi.App.Settings">
+  <Border Style="{StaticResource Card}">
+    <StackPanel>
+      <StackPanel Padding="18" Orientation="Horizontal" Spacing="14">
+        <controls:BirdBadge Width="48" Height="48" />
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <TextBlock FontSize="17" Style="{StaticResource BoldText}" Text="lintumi" />
+          <TextBlock x:Name="VersionText" Style="{StaticResource SmallText}" />
+        </StackPanel>
+      </StackPanel>
+      <settings:SettingRow x:Name="SourceRow">
+        <Button x:Name="SourceButton" Click="OnSource" Content="GitHub" Style="{StaticResource LinkButton}" />
+      </settings:SettingRow>
+    </StackPanel>
+  </Border>
+</UserControl>

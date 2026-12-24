@@ -1,0 +1,59 @@
+<Window
+    x:Class="Lintumi.App.Tray.PanelWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels"
+    Title="lintumi">
+  <Grid x:Name="Root" Padding="15" BorderBrush="{ThemeResource LineBrush}" BorderThickness="1" RowSpacing="8" Style="{StaticResource SurfaceRoot}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid Margin="0,0,0,6" ColumnSpacing="10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <controls:BirdBadge Width="30" Height="30" />
+      <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="15" Style="{StaticResource BoldText}" Text="lintumi" />
+      <TextBlock x:Name="PhoneState" Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource SmallText}" />
+      <Button x:Name="MenuButton" Grid.Column="3" Width="28" Height="28" Click="OnMenu" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource PlainButton}">
+        <TextBlock Style="{StaticResource IconText}" Text="&#xE015;" />
+      </Button>
+    </Grid>
+
+    <ScrollViewer x:Name="Linked" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="8">
+        <TextBlock x:Name="CodesTitle" AutomationProperties.HeadingLevel="Level2" FontSize="13" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource SemiboldText}" />
+        <StackPanel x:Name="Codes" Spacing="8" />
+        <TextBlock x:Name="MessagesTitle" AutomationProperties.HeadingLevel="Level2" FontSize="13" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource SemiboldText}" />
+        <TextBlock x:Name="Empty" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource BodyText}" />
+        <StackPanel x:Name="Conversations" />
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel x:Name="Unlinked" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+      <TextBlock HorizontalAlignment="Center" FontSize="38" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource IconText}" Text="&#xE018;" />
+      <TextBlock x:Name="UnlinkedText" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource BodyText}" />
+    </StackPanel>
+
+    <Button x:Name="UpdateButton" Grid.Row="2" HorizontalAlignment="Stretch" Click="OnUpdate" Style="{StaticResource MistButton}" />
+    <Grid Grid.Row="3" ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition x:Name="NewColumn" Width="*" />
+      </Grid.ColumnDefinitions>
+      <Button x:Name="OpenButton" Height="44" Padding="8,0" HorizontalAlignment="Stretch" Click="OnOpen" CornerRadius="11" Style="{StaticResource MistButton}" />
+      <Button x:Name="NewButton" Grid.Column="1" Height="44" Padding="8,0" HorizontalAlignment="Stretch" Click="OnNew" CornerRadius="11" Style="{StaticResource TealButton}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock FontSize="17" Style="{StaticResource IconText}" Text="&#xE005;" />
+          <TextBlock x:Name="NewText" Style="{StaticResource PlainText}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+  </Grid>
+</Window>

@@ -1,0 +1,89 @@
+<UserControl
+    x:Class="Lintumi.App.Main.NavPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Lintumi.App.Controls"
+    xmlns:vm="using:Lintumi.Desktop.ViewModels">
+  <UserControl.Resources>
+    <Style x:Key="UpCard" TargetType="Grid">
+      <Setter Property="Background" Value="{ThemeResource TealSoftBrush}" />
+    </Style>
+    <Style x:Key="DownCard" TargetType="Grid">
+      <Setter Property="Background" Value="{ThemeResource NavSelectedBrush}" />
+    </Style>
+    <Style x:Key="UpIcon" TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+      <Setter Property="Foreground" Value="{ThemeResource TealBrush}" />
+    </Style>
+    <Style x:Key="DownIcon" TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+      <Setter Property="Foreground" Value="{ThemeResource MutedBrush}" />
+    </Style>
+  </UserControl.Resources>
+  <Grid Padding="12,12,12,16" Background="{ThemeResource NavBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel x:Name="Sections" Spacing="2">
+      <RadioButton x:Name="MessagesItem" Checked="OnChosen" GroupName="Sections" Style="{StaticResource NavItem}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE000;" />
+          <TextBlock x:Name="MessagesTitle" Grid.Column="1" Style="{StaticResource PlainText}" />
+          <TextBlock x:Name="MessagesCount" Grid.Column="2" FontSize="13" Style="{StaticResource PlainText}" />
+        </Grid>
+      </RadioButton>
+      <RadioButton x:Name="CodesItem" Checked="OnChosen" GroupName="Sections" Style="{StaticResource NavItem}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE001;" />
+          <TextBlock x:Name="CodesTitle" Grid.Column="1" Style="{StaticResource PlainText}" />
+          <TextBlock x:Name="CodesCount" Grid.Column="2" FontSize="13" Style="{StaticResource PlainText}" />
+        </Grid>
+      </RadioButton>
+      <RadioButton x:Name="ContactsItem" Checked="OnChosen" GroupName="Sections" Style="{StaticResource NavItem}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE002;" />
+          <TextBlock x:Name="ContactsTitle" Grid.Column="1" Style="{StaticResource PlainText}" />
+          <TextBlock x:Name="ContactsCount" Grid.Column="2" FontSize="13" Style="{StaticResource PlainText}" />
+        </Grid>
+      </RadioButton>
+      <RadioButton x:Name="ArchiveItem" Checked="OnChosen" GroupName="Sections" Style="{StaticResource NavItem}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE003;" />
+          <TextBlock x:Name="ArchiveTitle" Grid.Column="1" Style="{StaticResource PlainText}" />
+          <TextBlock x:Name="ArchiveCount" Grid.Column="2" FontSize="13" Style="{StaticResource PlainText}" />
+        </Grid>
+      </RadioButton>
+    </StackPanel>
+    <!-- Whether texts can go out now. -->
+    <Grid x:Name="PhoneCard" Grid.Row="1" Padding="14" ColumnSpacing="12" CornerRadius="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="22" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="PhoneIcon" FontSize="22" Style="{StaticResource IconText}" />
+      <StackPanel Grid.Column="1" Spacing="1">
+        <TextBlock x:Name="PhoneTitle" Style="{StaticResource SemiboldText}" />
+        <TextBlock x:Name="PhoneDetail" Style="{StaticResource SmallText}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

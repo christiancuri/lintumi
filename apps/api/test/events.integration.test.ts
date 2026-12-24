@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -112,7 +113,12 @@ describe("event stream", () => {
 describe("server", () => {
   it("answers health, and unknown routes with a code", async () => {
     const health = await api.server.inject("/health");
-    expect(health.json()).toMatchObject({ ok: true });
+    // One number for every app and the server.
+    const root = new URL("../../../", import.meta.url);
+    const version = (await readFile(new URL("VERSION", root), "utf8")).trim();
+    expect(health.json()).toEqual({ ok: true, version });
+    const web = await readFile(new URL("apps/web/package.json", root), "utf8");
+    expect(JSON.parse(web)).toMatchObject({ version });
     expect(errorOf(await api.call("GET", "/nope"))).toEqual([404, "not_found"]);
   });
 });

@@ -104,6 +104,33 @@ describe("pairing", () => {
     expect(await openRotatedBundle(device, deviceId, key)).toEqual(next);
   });
 
+  it("links a Windows PC, and a kind it does not know is refused", async () => {
+    const phone = await api.register();
+    const { publicKey } = await createDeviceKeyPair();
+    const pair = (kind: string) =>
+      api.call("POST", "/pairings", { body: { publicKey, kind, name: "PC" } });
+    const { id, pollToken } = createPairingResponseSchema.parse(
+      (await pair("windows")).body,
+    );
+    expect((await approve(phone, id)).body).toMatchObject({
+      device: { kind: "windows", name: "PC" },
+    });
+    const { session } = claimedPairingSchema.parse(
+      (await claim(id, pollToken)).body,
+    );
+    expect(session.device.kind).toBe("windows");
+    const list = devicesResponseSchema.parse(
+      (await api.call("GET", "/devices", { as: phone })).body,
+    );
+    expect(list.devices.map((device) => device.kind).toSorted()).toEqual([
+      "android",
+      "windows",
+    ]);
+    for (const kind of ["android", "linux"]) {
+      expect(errorOf(await pair(kind))).toEqual([400, "invalid_request"]);
+    }
+  });
+
   it("gives the session once, even to concurrent claims", async () => {
     const phone = await api.register();
     const { id, pollToken } = await api.createPairing();

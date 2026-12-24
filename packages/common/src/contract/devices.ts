@@ -7,11 +7,11 @@ import {
   wrappedSchema,
 } from "./primitives.ts";
 
-export const deviceKindSchema = z.enum(["android", "web", "macos"]);
+export const deviceKindSchema = z.enum(["android", "web", "macos", "windows"]);
 export type DeviceKind = z.infer<typeof deviceKindSchema>;
 
 /** Kinds that join an account by linking, never with a password. */
-export const linkedDeviceKindSchema = z.enum(["web", "macos"]);
+export const linkedDeviceKindSchema = z.enum(["web", "macos", "windows"]);
 export type LinkedDeviceKind = z.infer<typeof linkedDeviceKindSchema>;
 
 /** A rotation must cover every linked device in one request. */

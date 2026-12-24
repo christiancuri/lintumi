@@ -90,7 +90,7 @@ as unused also revokes the device if it ever comes back. What clients do:
 | GET    | `/me`            | yes     | -> `{user, device}`                                                   |
 | DELETE | `/me`            | android | `{password}` or `{googleIdToken}` -> 204, deletes everything          |
 
-`device` in: `{kind: "android"|"web"|"macos", name, installId}`. Only `android` may register or log in.
+`device` in: `{kind: "android"|"web"|"macos"|"windows", name, installId}`. Only `android` may register or log in.
 Session: `{accessToken, refreshToken, user: {id, email}, device: Device}`.
 One active phone per account: logging in on another Android revokes the previous one. The same
 `installId` keeps its device id.
@@ -119,6 +119,8 @@ Signing in with Google:
 
 ## 3. Devices, linking, keys
 
+Clients show a device whose `kind` they do not know by its name, and never refuse the list: new kinds may come.
+
 Device: `{id, kind, name, createdAt, lastSeenAt, current, pushEnabled}`, and `publicKey` when the phone asks
 (null for the phone itself). `epoch` is the account key epoch the server knows: 1 from the start, with no call to `/keys/rotate`. A pairing is
 approved with the bundle of the current epoch.
@@ -128,7 +130,7 @@ approved with the bundle of the current epoch.
 | GET    | `/devices`              | yes     | -> `{devices, epoch}`                                                                                                                       |
 | DELETE | `/devices/:id`          | android | -> 204, revokes its session                                                                                                                 |
 | PUT    | `/devices/me/push`      | android | `{token}` (FCM) -> 204                                                                                                                      |
-| POST   | `/pairings`             | -       | `{publicKey, kind: "web"                                                                                                                    | "macos", name}`->`{id, pollToken, expiresAt}` (5 min) |
+| POST   | `/pairings`             | -       | `{publicKey, kind, name}` -> `{id, pollToken, expiresAt}` (5 min); `kind` is `web`, `macos` or `windows`                                    |
 | GET    | `/pairings/:id`         | android | -> `{id, kind, name, publicKey, expiresAt}`                                                                                                 |
 | POST   | `/pairings/:id/approve` | android | `{publicKey, wrapped}` -> `{device}`                                                                                                        |
 | POST   | `/pairings/:id/claim`   | -       | `{pollToken}` -> 202 `{state:"pending"}` or 200 `{session, publicKey, wrapped}`, once                                                       |
@@ -165,16 +167,16 @@ Contact payload: `{address, name}`.
 - Reading: start with `since=0`, then pass the `seq` of each answer as the next `since`, right away while `hasMore`.
   No change is ever skipped. The `seq` answered by a PUT is not a reading position.
 
-| Method | Path                              | Auth       | Body -> Response                                                                                                            |
-| ------ | --------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| PUT    | `/sync/messages`                  | android    | `{messages: [Message without seq], deleted: [id]}` up to 200 -> `{seq}`; upsert by id; an identical record takes no new seq |
-| PUT    | `/sync/contacts`                  | android    | `{contacts, deleted}` up to 500 -> `{seq}`                                                                                  |
-| POST   | `/sync/reset`                     | android    | `{}` -> 204; starts the account over, see below                                                                             |
-| GET    | `/sync/changes?since=0&limit=500` | yes        | -> `{messages, contacts, commands, seq, hasMore}` in seq order                                                              |
-| GET    | `/events`                         | yes        | SSE. `event: change`, data `{seq}`; `event: phone`, data `{online, lastSeenAt}`; comment ping every 20 s                    |
-| POST   | `/attachments/:id`                | android    | `application/octet-stream` ciphertext up to 5 MB -> 201                                                                     |
-| POST   | `/attachments/:id`                | web, macos | the same, for a text being sent                                                                                             |
-| GET    | `/attachments/:id`                | yes        | -> ciphertext                                                                                                               |
+| Method | Path                              | Auth                | Body -> Response                                                                                                            |
+| ------ | --------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| PUT    | `/sync/messages`                  | android             | `{messages: [Message without seq], deleted: [id]}` up to 200 -> `{seq}`; upsert by id; an identical record takes no new seq |
+| PUT    | `/sync/contacts`                  | android             | `{contacts, deleted}` up to 500 -> `{seq}`                                                                                  |
+| POST   | `/sync/reset`                     | android             | `{}` -> 204; starts the account over, see below                                                                             |
+| GET    | `/sync/changes?since=0&limit=500` | yes                 | -> `{messages, contacts, commands, seq, hasMore}` in seq order                                                              |
+| GET    | `/events`                         | yes                 | SSE. `event: change`, data `{seq}`; `event: phone`, data `{online, lastSeenAt}`; comment ping every 20 s                    |
+| POST   | `/attachments/:id`                | android             | `application/octet-stream` ciphertext up to 5 MB -> 201                                                                     |
+| POST   | `/attachments/:id`                | web, macos, windows | the same, for a text being sent                                                                                             |
+| GET    | `/attachments/:id`                | yes                 | -> ciphertext                                                                                                               |
 
 `/sync/reset` is for a phone that signs in without the account bundle and so makes a new one: it calls it right
 after registering or logging in, before anything else. Everything the old keys sealed is unreadable, so it unlinks
@@ -196,7 +198,7 @@ Events:
 - The stream ends when the device is unlinked, and when the server restarts. A device has at most 5: a sixth
   closes the oldest.
 
-## 5. Commands (web or Mac to phone)
+## 5. Commands (linked device to phone)
 
 Command: `{id, type: "send"|"mark_read"|"delete", payload, state, errorCode, messageId, createdAt, expiresAt, deviceId, seq}`.
 `id` is a lower-case UUID made by the sender. `expiresAt` is at most 24 h ahead (with 5 minutes of tolerance for

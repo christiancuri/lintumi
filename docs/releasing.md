@@ -86,7 +86,8 @@ az login        # a user with the role "Artifact Signing Certificate Profile Sig
 ```
 
 and write `.azure-signing` at the root of the repository, which git ignores. `pack.sh` lists its three keys. The files of
-.NET and of the Windows App SDK keep Microsoft's signature. SmartScreen can still warn about a new app: its reputation
+.NET and of the Windows App SDK keep Microsoft's signature. SmartScreen can still warn about a new app, as it did in the
+rehearsal of 0.2.0: "More info" shows the publisher and "Run anyway". Its reputation
 grows with time, and belongs to the publisher, so always sign with the same profile.
 
 ### Taking a version back

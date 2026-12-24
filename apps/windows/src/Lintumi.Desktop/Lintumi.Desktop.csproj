@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Screen models, settings and texts, without XAML types: builds and tests on macOS too. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Lintumi.Desktop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Lintumi.Core/Lintumi.Core.csproj" />
+    <ProjectReference Include="../Lintumi.Updates/Lintumi.Updates.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lintumi.Desktop.Tests" />
+    <InternalsVisibleTo Include="Lintumi" />
+  </ItemGroup>
+
+  <!-- The demo is for working on the windows and for screenshots. Nobody gets it. -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Demo/**" />
+  </ItemGroup>
+
+</Project>

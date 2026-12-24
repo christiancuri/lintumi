@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="com.lintumi.app.PreviewActivity" android:exported="true"
+            android:permission="android.permission.DUMP" android:theme="@style/Theme.Lintumi" />
+        <receiver android:name="com.lintumi.app.DebugReceiver" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

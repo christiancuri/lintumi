@@ -1,0 +1,33 @@
+{
+  "name": "@lintumi/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The lintumi API: accounts, linking, encrypted sync and commands.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/main.ts",
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "catalog:server",
+    "@fastify/rate-limit": "catalog:server",
+    "@lintumi/common": "workspace:*",
+    "@node-rs/argon2": "catalog:server",
+    "fastify": "catalog:server",
+    "jose": "catalog:server",
+    "mongodb": "catalog:server",
+    "pino": "catalog:server",
+    "zod": "catalog:utils"
+  },
+  "devDependencies": {
+    "@lintumi/tsconfig": "workspace:*",
+    "@types/node": "catalog:tooling",
+    "pino-pretty": "catalog:server",
+    "tsrs": "catalog:tooling",
+    "vitest": "catalog:tooling"
+  }
+}

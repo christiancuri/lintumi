@@ -97,7 +97,7 @@
     <string name="devices_empty">Nenhum aparelho conectado ainda</string>
     <string name="devices_encrypted_title">Criptografia de ponta a ponta.</string>
     <string name="devices_encrypted_text">A chave vai deste celular para cada aparelho pelo QR code. Nosso servidor nunca tem acesso a ela.</string>
-    <string name="devices_signed_out">Entre ou crie uma conta para conectar um navegador ou um Mac.</string>
+    <string name="devices_signed_out">Entre ou crie uma conta para conectar um navegador, um Mac ou um PC com Windows.</string>
     <string name="link_device">Conectar um aparelho</string>
     <string name="link_scan_prompt">Aponte para o QR code no computador</string>
     <string name="link_confirm_title">Conectar %1$s?</string>
@@ -108,6 +108,7 @@
     <string name="unlink_title">Desconectar %1$s?</string>
     <string name="unlink_text">Ele não poderá mais ler mensagens novas nem enviar por este celular.</string>
     <string name="device_mac">lintumi para Mac, %1$s</string>
+    <string name="device_windows">lintumi para Windows, %1$s</string>
     <string name="device_active_now">ativo agora</string>
     <string name="device_active_on">ativo em %1$s</string>
     <string name="device_never">ainda não usado</string>

@@ -18,6 +18,11 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
 
+// One number for every app: the VERSION file at the root of the repository.
+val appVersion = providers.fileContents(rootProject.layout.projectDirectory.file("../../VERSION")).asText.get().trim()
+val versionParts = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})""").matchEntire(appVersion)?.destructured?.toList()?.map(String::toInt)
+    ?: error("VERSION must be x.y.z, with y and z up to 99")
+
 android {
     namespace = "com.lintumi.app"
     compileSdk = 37
@@ -26,8 +31,9 @@ android {
         applicationId = "com.lintumi.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // 0.2.0 is 200, 1.2.3 is 10203: the same as the Mac's build number.
+        versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
+        versionName = appVersion
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://lintumi.com\"")
         // Empty hides "Continue with Google": only the release key has an OAuth client.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"\"")

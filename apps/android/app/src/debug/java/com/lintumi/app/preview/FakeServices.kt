@@ -88,6 +88,7 @@ internal class FakeServices(context: Context, portuguese: Boolean, theme: ThemeM
         private val all = listOf(
             LinkedDevice("phone", "android", "Preview phone", now, true),
             LinkedDevice("mac", "macos", "MacBook Pro", now, false),
+            LinkedDevice("windows", "windows", "Office PC", now - 3 * 3_600_000L, false),
             LinkedDevice("chrome", "web", "Chrome on macOS", now - 12 * 60_000L, false),
             LinkedDevice("firefox", "web", "Firefox on Windows", now - 5 * 86_400_000L, false),
         )

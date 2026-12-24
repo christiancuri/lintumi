@@ -98,7 +98,7 @@
     <string name="devices_empty">No linked devices yet</string>
     <string name="devices_encrypted_title">End-to-end encrypted.</string>
     <string name="devices_encrypted_text">The key goes from this phone to each device through the QR code. Our server never has it.</string>
-    <string name="devices_signed_out">Sign in or create an account to link a browser or a Mac.</string>
+    <string name="devices_signed_out">Sign in or create an account to link a browser, a Mac or a Windows PC.</string>
     <string name="link_device">Link a device</string>
     <string name="link_scan_prompt">Point at the QR code on your computer</string>
     <string name="link_confirm_title">Link %1$s?</string>
@@ -109,6 +109,7 @@
     <string name="unlink_title">Unlink %1$s?</string>
     <string name="unlink_text">It can no longer read new texts or send from this phone.</string>
     <string name="device_mac">lintumi for Mac, %1$s</string>
+    <string name="device_windows">lintumi for Windows, %1$s</string>
     <string name="device_active_now">active now</string>
     <string name="device_active_on">active on %1$s</string>
     <string name="device_never">not used yet</string>

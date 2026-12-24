@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LaptopMac
+import androidx.compose.material.icons.outlined.LaptopWindows
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -170,7 +171,11 @@ fun DevicesScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit) {
 @Composable
 private fun DeviceRow(device: LinkedDevice, now: Long, times: Times, enabled: Boolean, onUnlink: () -> Unit) {
     val colors = LintumiTheme.colors
-    val mac = device.kind == "macos"
+    val (icon, app) = when (device.kind) {
+        "macos" -> Icons.Outlined.LaptopMac to R.string.device_mac
+        "windows" -> Icons.Outlined.LaptopWindows to R.string.device_windows
+        else -> Icons.Outlined.Language to null
+    }
     val active = times.active(device.lastSeenAt, now)
     val unlink = stringResource(R.string.unlink_device, device.name)
     Row(
@@ -178,12 +183,12 @@ private fun DeviceRow(device: LinkedDevice, now: Long, times: Times, enabled: Bo
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(colors.soft), contentAlignment = Alignment.Center) {
-            Icon(if (mac) Icons.Outlined.LaptopMac else Icons.Outlined.Language, null, Modifier.size(23.dp), tint = colors.primary)
+            Icon(icon, null, Modifier.size(23.dp), tint = colors.primary)
         }
         Column(Modifier.weight(1f)) {
             Text(device.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                if (mac) stringResource(R.string.device_mac, active) else times.capitalized(active),
+                if (app != null) stringResource(app, active) else times.capitalized(active),
                 style = MaterialTheme.typography.bodySmall, color = colors.muted,
             )
         }

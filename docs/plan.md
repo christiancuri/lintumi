@@ -1,19 +1,20 @@
 # Roadmap
 
-What lintumi is: an SMS app for Android that you can also use from a browser and
-from a Mac. The phone sends and receives; every other client is a remote control.
+What lintumi is: an SMS app for Android that you can also use from a browser,
+a Mac or a Windows PC. The phone sends and receives; every other client is a remote control.
 
-Updated 2026-12-24. Version 0.1.0.
+Updated 2026-12-24. Version 0.2.0.
 
 ## Status
 
 | Part             | State                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------- |
 | Contract and API | Done: accounts, linking, encrypted sync, queue of texts, event stream                        |
-| Encryption       | Done: TypeScript, Kotlin and Swift pass the same test vectors                                |
+| Encryption       | Done: TypeScript, Kotlin, Swift and C# pass the same test vectors                            |
 | Android          | Works on a real phone. Shared as an APK; not on Google Play yet                              |
 | Web app and site | Built. Tested end to end in Chrome with a pretend phone, not yet with a real one             |
 | macOS            | Built. Tested against the API with a pretend phone, not yet with a real one. Direct download |
+| Windows          | New in 0.2.0: see [windows.md](windows.md). Direct download                                  |
 
 ### Checked on a real phone (Android 17, two SIMs)
 
@@ -29,11 +30,12 @@ Updated 2026-12-24. Version 0.1.0.
 - Restarting the phone, sending in Doze over a real network, a night of normal use.
 - Scanning the QR code with the camera.
 - The web app in Safari and Firefox.
+- The Windows app on Windows 11 with a graphics card.
 - Android's limit on how many texts an app may send in a short time.
 
 ## Next
 
-- [ ] Finish the list above, with the web and Mac apps linked to a real phone.
+- [ ] Finish the list above, with the web, Mac and Windows apps linked to a real phone.
 - [ ] Google Play: a closed test first, then the public listing. Until then, the APK
       is on GitHub.
 - [ ] Wake the phone through Firebase Cloud Messaging. The API can already do it;
@@ -43,19 +45,20 @@ Updated 2026-12-24. Version 0.1.0.
 ## Not planned for v1
 
 RCS (Android has no public API for it), iPhone (iOS does not allow it), web
-notifications with the tab closed, scheduled texts, Windows.
+notifications with the tab closed, scheduled texts, Windows on ARM, the Microsoft Store.
 
 ## Decisions
 
-| Topic             | Decision                                                          |
-| ----------------- | ----------------------------------------------------------------- |
-| Role on the phone | lintumi is the default SMS app                                    |
-| Encryption        | End to end from day one; the server never holds the key           |
-| Clients           | Android, web, macOS                                               |
-| Languages         | English and Brazilian Portuguese, in every client and on the site |
-| Brand             | Bird mark, teal `#0B7A75`; orange `#FF8A3D` is kept for codes     |
-| License           | AGPL-3.0                                                          |
-| Tooling           | pnpm, turbo, oxlint (type-aware), oxfmt                           |
+| Topic             | Decision                                                            |
+| ----------------- | ------------------------------------------------------------------- |
+| Role on the phone | lintumi is the default SMS app                                      |
+| Encryption        | End to end from day one; the server never holds the key             |
+| Clients           | Android, web, macOS, Windows                                        |
+| Releases          | Android, macOS and Windows go out together, with one version number |
+| Languages         | English and Brazilian Portuguese, in every client and on the site   |
+| Brand             | Bird mark, teal `#0B7A75`; orange `#FF8A3D` is kept for codes       |
+| License           | AGPL-3.0                                                            |
+| Tooling           | pnpm, turbo, oxlint (type-aware), oxfmt                             |
 
 ### Encryption
 

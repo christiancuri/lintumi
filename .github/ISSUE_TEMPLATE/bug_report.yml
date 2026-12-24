@@ -10,7 +10,7 @@ body:
     attributes:
       label: Where
       multiple: true
-      options: [Android, Web app, Mac, Server, Site]
+      options: [Android, Web app, Mac, Windows, Server, Site]
     validations:
       required: true
   - type: textarea
@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Versions
-      description: lintumi, and the phone and Android, browser or macOS
-      placeholder: lintumi 0.1.0, Android 16
+      description: lintumi, and the phone and Android, browser, macOS or Windows
+      placeholder: lintumi 0.2.0, Android 16
     validations:
       required: true

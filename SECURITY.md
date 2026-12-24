@@ -26,4 +26,6 @@ These are by design and described in the
 - The server sees times, sizes, directions, statuses and an opaque conversation id.
 - The web app's code is served by the same server that stores the encrypted data.
 - SMS and MMS are not encrypted between the phone and the carrier.
+- On Windows the key is protected with the user's account (DPAPI): another program
+  running as that user can ask for it.
 - Whoever has an unlocked linked device can read the texts on it.

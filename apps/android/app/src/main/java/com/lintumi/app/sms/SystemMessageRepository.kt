@@ -15,11 +15,14 @@ import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageRepository
 import com.lintumi.app.core.Sim
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 class SystemMessageRepository(
@@ -35,6 +39,7 @@ class SystemMessageRepository(
     private val contacts: Contacts,
     private val addresses: Addresses,
     private val notifications: Notifications,
+    scope: CoroutineScope,
 ) : MessageRepository {
     private val nudges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -58,8 +63,10 @@ class SystemMessageRepository(
 
     private fun readable() = context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
-    override val conversations: Flow<List<Conversation>> =
+    // One list for the whole app, kept after the last screen leaves: a screen that opens shows it at once, while it is read again.
+    override val conversations: StateFlow<List<Conversation>?> =
         changes.onStart { emit(Unit) }.map { if (readable()) loadConversations() else emptyList() }.flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     override fun messages(threadId: Long): Flow<List<Message>> =
         changes.onStart { emit(Unit) }.map { if (readable()) thread(threadId) else emptyList() }.flowOn(Dispatchers.IO)
@@ -70,13 +77,14 @@ class SystemMessageRepository(
         return (store.sms("${Sms.THREAD_ID} = ?", args) + store.mms("${Mms.THREAD_ID} = ?", args, people::get)).sortedBy { it.at }
     }
 
-    fun loadConversations(): List<Conversation> {
+    private fun loadConversations(): List<Conversation> {
         val people = store.threadAddresses()
-        val all = store.sms() + store.mms(addresses = people::get)
-        return all.groupBy { it.threadId }.map { (threadId, messages) ->
-            val last = messages.maxBy { it.at }
-            toConversation(threadId, people[threadId]?.takeIf { it.isNotEmpty() } ?: last.addresses, last, messages.count { !it.read && !it.outgoing })
-        }.sortedByDescending { it.last.at }
+        val threads = store.heads().threads()
+        val messages = store.messages(threads.map { it.last }, people::get).associateBy { it.kind to it.rowId }
+        return threads.mapNotNull { (head, unread) ->
+            val last = messages[head.kind to head.rowId] ?: return@mapNotNull null
+            toConversation(head.threadId, people[head.threadId]?.takeIf { it.isNotEmpty() } ?: last.addresses, last, unread)
+        }
     }
 
     private fun toConversation(threadId: Long, who: List<String>, last: Message, unread: Int): Conversation {

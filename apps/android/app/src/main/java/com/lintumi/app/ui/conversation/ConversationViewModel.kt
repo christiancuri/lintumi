@@ -35,8 +35,8 @@ class ConversationViewModel(
 
     /** Null while loading, and for a conversation that has no messages yet. */
     val conversation: StateFlow<Conversation?> = services.messages.conversations
-        .map { list -> list.find { it.threadId == threadId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .map(::pick)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), pick(services.messages.conversations.value))
 
     var text by mutableStateOf(drafts[threadId])
         private set
@@ -60,6 +60,8 @@ class ConversationViewModel(
             runCatchingApp { contactName = services.messages.contacts(address).firstOrNull()?.name }
         }
     }
+
+    private fun pick(list: List<Conversation>?) = list?.find { it.threadId == threadId }
 
     fun type(value: String) {
         text = value

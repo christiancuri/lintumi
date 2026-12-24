@@ -19,10 +19,14 @@ import com.lintumi.app.core.Services
 import com.lintumi.app.core.SettingsRepository
 import com.lintumi.app.core.Sim
 import com.lintumi.app.core.ThemeMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 internal class FakeServices(context: Context, portuguese: Boolean, theme: ThemeMode, signedIn: Boolean, setupDone: Boolean) : Services {
@@ -31,9 +35,9 @@ internal class FakeServices(context: Context, portuguese: Boolean, theme: ThemeM
     private val store = MutableStateFlow(data.messages)
 
     override val messages: MessageRepository = object : MessageRepository {
-        override val conversations: Flow<List<Conversation>> = store.map { all ->
+        override val conversations: StateFlow<List<Conversation>?> = store.map { all ->
             all.map { it.threadId }.distinct().mapNotNull { data.conversation(it, all) }.sortedByDescending { it.last.at }
-        }
+        }.stateIn(CoroutineScope(Dispatchers.Default), SharingStarted.Eagerly, null)
         override fun messages(threadId: Long) = store.map { all -> all.filter { it.threadId == threadId }.sortedBy { it.at } }
         override suspend fun conversation(threadId: Long) = data.conversation(threadId, store.value)
         override suspend fun threadFor(addresses: List<String>) =

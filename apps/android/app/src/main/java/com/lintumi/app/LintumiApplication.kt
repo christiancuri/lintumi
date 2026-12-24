@@ -50,7 +50,7 @@ class AppContainer(private val app: Application) : Services {
     val notifications = Notifications(app)
     private val contacts = Contacts(app)
     private val addresses = Addresses(app)
-    override val messages = SystemMessageRepository(app, store, contacts, addresses, notifications)
+    override val messages = SystemMessageRepository(app, store, contacts, addresses, notifications, scope)
     val mms by lazy { AospMmsTransport(app, { row, _ -> onReceived(MessageKind.Mms, row) }, { onChanged() }) }
     override val sender = SystemMessageSender(app, store, { mms }) { slot ->
         messages.sims().firstOrNull { it.slot == slot }?.subscriptionId

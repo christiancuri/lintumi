@@ -95,7 +95,7 @@ fun InboxScreen(
 ) {
     val messages = LocalServices.current.messages
     val scope = rememberCoroutineScope()
-    val conversations by messages.conversations.collectAsStateWithLifecycle(null as List<Conversation>?)
+    val conversations by messages.conversations.collectAsStateWithLifecycle()
     val drafts by LocalDrafts.current.drafts.collectAsStateWithLifecycle()
     val now = rememberNow()
     val times = rememberTimes()

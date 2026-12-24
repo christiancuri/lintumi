@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Reads and changes the system SMS/MMS store, which is the source of truth on the phone. */
 interface MessageRepository {
-    val conversations: Flow<List<Conversation>>
+    /** Null until the first read. After that the last known list is always there, so no screen starts empty. */
+    val conversations: StateFlow<List<Conversation>?>
     fun messages(threadId: Long): Flow<List<Message>>
     suspend fun conversation(threadId: Long): Conversation?
     suspend fun threadFor(addresses: List<String>): Long

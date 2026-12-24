@@ -64,19 +64,45 @@ class SmsStore(private val context: Context) {
 
     /** Newest first. */
     fun sms(where: String? = null, args: Array<String>? = null, limit: Int = Int.MAX_VALUE): List<Message> {
-        val drafts = "${Sms.TYPE} != ${Sms.MESSAGE_TYPE_DRAFT}"
-        val cursor = resolver.query(Sms.CONTENT_URI, SMS_COLUMNS, if (where == null) drafts else "$drafts AND ($where)", args, "${Sms.DATE} DESC")
+        val cursor = resolver.query(Sms.CONTENT_URI, SMS_COLUMNS, if (where == null) SMS_SHOWN else "$SMS_SHOWN AND ($where)", args, "${Sms.DATE} DESC")
         return checkNotNull(cursor) { "The SMS store is not readable" }.use {
             buildList { while (size < limit && it.moveToNext()) add(it.toSms()) }
         }
     }
 
     fun mms(where: String? = null, args: Array<String>? = null, addresses: (Long) -> List<String>? = { null }): List<Message> {
-        val shown = "${Mms.MESSAGE_TYPE} IN (128, 130, 132) AND ${Mms.MESSAGE_BOX} != ${Mms.MESSAGE_BOX_DRAFTS}"
-        val cursor = resolver.query(Mms.CONTENT_URI, MMS_COLUMNS, if (where == null) shown else "$shown AND ($where)", args, "${Mms.DATE} DESC")
+        val cursor = resolver.query(Mms.CONTENT_URI, MMS_COLUMNS, if (where == null) MMS_SHOWN else "$MMS_SHOWN AND ($where)", args, "${Mms.DATE} DESC")
         return checkNotNull(cursor) { "The MMS store is not readable" }.use {
             buildList { while (it.moveToNext()) add(it.toMms(addresses)) }
         }
+    }
+
+    /** Every message without its content, newest first in each table. Far cheaper than reading all of them, above all for MMS. */
+    fun heads(): List<MessageHead> = buildList {
+        val smsColumns = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.DATE, Sms.READ, Sms.TYPE)
+        val sms = resolver.query(Sms.CONTENT_URI, smsColumns, SMS_SHOWN, null, "${Sms.DATE} DESC")
+        checkNotNull(sms) { "The SMS store is not readable" }.use {
+            while (it.moveToNext()) {
+                val unread = it.getInt(3) == 0 && it.getInt(4) == Sms.MESSAGE_TYPE_INBOX
+                add(MessageHead(MessageKind.Sms, it.getLong(0), it.getLong(1), it.getLong(2), unread))
+            }
+        }
+        val mmsColumns = arrayOf(Mms._ID, Mms.THREAD_ID, Mms.DATE, Mms.READ, Mms.MESSAGE_BOX)
+        val mms = resolver.query(Mms.CONTENT_URI, mmsColumns, MMS_SHOWN, null, "${Mms.DATE} DESC")
+        checkNotNull(mms) { "The MMS store is not readable" }.use {
+            while (it.moveToNext()) {
+                val unread = it.getInt(3) == 0 && it.getInt(4) == Mms.MESSAGE_BOX_INBOX
+                add(MessageHead(MessageKind.Mms, it.getLong(0), it.getLong(1), it.getLong(2) * 1000, unread))
+            }
+        }
+    }
+
+    /** The full messages behind [heads]. One deleted in the meantime is left out. */
+    fun messages(heads: Collection<MessageHead>, addresses: (Long) -> List<String>?): List<Message> {
+        val (sms, mms) = heads.partition { it.kind == MessageKind.Sms }
+        fun ids(rows: List<MessageHead>) = rows.joinToString(",", "(", ")") { "${it.rowId}" }
+        return (if (sms.isEmpty()) emptyList() else sms("${Sms._ID} IN ${ids(sms)}")) +
+            if (mms.isEmpty()) emptyList() else mms("${Mms._ID} IN ${ids(mms)}", addresses = addresses)
     }
 
     fun message(kind: MessageKind, rowId: Long): Message? = when (kind) {
@@ -223,6 +249,8 @@ class SmsStore(private val context: Context) {
     private companion object {
         const val FROM = 137
         const val NOTIFICATION = 130
+        const val SMS_SHOWN = "${Sms.TYPE} != ${Sms.MESSAGE_TYPE_DRAFT}"
+        const val MMS_SHOWN = "${Mms.MESSAGE_TYPE} IN (128, 130, 132) AND ${Mms.MESSAGE_BOX} != ${Mms.MESSAGE_BOX_DRAFTS}"
         val SMS_COLUMNS = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.ADDRESS, Sms.BODY, Sms.DATE, Sms.TYPE, Sms.STATUS, Sms.READ, Sms.SUBSCRIPTION_ID)
         val MMS_COLUMNS = arrayOf(Mms._ID, Mms.THREAD_ID, Mms.DATE, Mms.MESSAGE_BOX, Mms.READ, Mms.SUBSCRIPTION_ID, Mms.SUBJECT, Mms.MESSAGE_TYPE, Mms.STATUS)
     }

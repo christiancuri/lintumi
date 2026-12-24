@@ -3,6 +3,17 @@
 One section for each version, for all the apps: they always come out together, with the same number. The update window
 of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
 
+## 0.2.1
+
+### Android
+
+- Your conversations are there the moment you open lintumi or come back to the list. It used to show an empty screen first.
+- A conversation opens with the right name and reply box from the start.
+
+### Mac and Windows
+
+- No changes: every app comes out with the same number.
+
 ## 0.2.0
 
 ### Windows

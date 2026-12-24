@@ -45,7 +45,9 @@ http://lintumi.com {
 		# Caddy knows no type for a DMG, and the browser would show it as text.
 		@dmg path *.dmg
 		header @dmg Content-Type "application/x-apple-diskimage"
-		@download path *.dmg *.zip
+		@exe path *.exe
+		header @exe Content-Type "application/vnd.microsoft.portable-executable"
+		@download path *.dmg *.zip *.exe *.nupkg
 		header @download Content-Disposition "attachment"
 		file_server
 	}

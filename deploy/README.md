@@ -3,10 +3,10 @@
 Production runs as one Docker Compose stack on a Linux server (amd64), in `/opt/lintumi`.
 
 ```
-browser, phone, Mac
+browser, phone, Mac, PC
    |  HTTPS
 Cloudflare  --tunnel-->  cloudflared --> caddy:80 --> /api, /health   api:3100 --> MongoDB
-                                                  --> /releases       ./releases (Mac downloads)
+                                                  --> /releases       ./releases (Mac and Windows downloads)
                                                   --> everything else web:8080
 ```
 
@@ -94,10 +94,11 @@ API_TAG=<tag> WEB_TAG=<tag> ./deploy.sh   # either one, or both
 docker compose logs -f api
 ```
 
-## Mac releases
+## Mac and Windows releases
 
-`make publish` in `apps/macos` copies the signed disk image and the update feed to `releases/`, which
-Caddy serves at `/releases`. See [its README](../apps/macos/README.md#release).
+`scripts/release.sh` publishes all the apps together. It copies the Mac download and its update feed to
+`releases/`, and those of Windows to `releases/windows/`. Caddy serves them at `/releases`. The steps are in
+[docs/releasing.md](../docs/releasing.md).
 
 ## Backups
 
@@ -129,7 +130,9 @@ Steps:
    - **Web:** nothing to do. It talks to the address it was opened from.
    - **Android:** Settings, Server address, before you create the account.
    - **Mac:** `defaults write com.lintumi.mac server https://your.domain`, then open the app again.
-     Only `https` is accepted. Updates still come from lintumi.com.
+   - **Windows:** on the screen with the QR code, click "Server: lintumi.com" and type your address. If the PC is
+     linked, unlink it first.
+   - On the Mac and Windows, only `https` is accepted, and updates still come from lintumi.com.
 4. After you create your account, set `REGISTRATION_OPEN=false` and run `./deploy.sh`.
 
 The links and legal pages of the site are those of lintumi.com: change them in

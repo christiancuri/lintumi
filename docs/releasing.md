@@ -3,12 +3,14 @@
 **Every release has Android, Mac and Windows, with the same number, even when only one of them changed.**
 `scripts/release.sh` refuses anything else.
 
-The `VERSION` file at the root is the only place with the number. All the builds read it.
+The `VERSION` file at the root has the number, and the builds of the three apps read it. The API and the site show the one
+in their `package.json`, which must be the same.
 
 ## Steps
 
 1. Write the new number in `VERSION` and its section in `CHANGELOG.md`: one for all the apps, for the people who use
-   them. The update window of the Mac app and the GitHub release show it as it is.
+   them. The update window of the Mac app and the GitHub release show it as it is. Write the number in
+   `apps/api/package.json` and `apps/web/package.json` too: CI fails when they differ.
 2. Commit, push to `main` and wait for a green CI.
 3. If the server or the site changed, deploy it first (`deploy/publish.sh`). An app must never need a server that is not
    live yet.

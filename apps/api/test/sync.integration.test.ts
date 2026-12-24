@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { changesResponseSchema, seqResponseSchema } from "@lintumi/common";
@@ -158,6 +160,8 @@ describe("reading", () => {
         expect(page.seq).toBeGreaterThanOrEqual(since);
         since = page.seq;
         if (last && !page.hasMore) return since;
+        // On a slow machine, a reader without a pause meets the rate limit.
+        await setTimeout(10);
       }
     })();
 

@@ -33,7 +33,8 @@ settings:
     DEVELOPMENT_TEAM: "$(TEAM_ID)"
     ENABLE_HARDENED_RUNTIME: "YES"
     DEAD_CODE_STRIPPING: "YES"
-    MARKETING_VERSION: "0.1.0"
+    # The version of all the apps is in the VERSION file at the root of the repository; the Makefile passes it.
+    MARKETING_VERSION: "0.0.0"
     # Placeholder for local builds; Release builds fail with it (see preBuildScripts).
     CURRENT_PROJECT_VERSION: "1"
     # EdDSA public key of `make sparkle-key`. Another one would lock out every installed copy. Empty: no updates.

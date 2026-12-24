@@ -27,7 +27,13 @@ final class Updater {
         driver.updater = self
     }
 
-    var isAvailable: Bool { controller != nil }
+    var isAvailable: Bool {
+        #if DEBUG
+        // The demo shows what people see, and checks nothing.
+        if Demo.isActive { return true }
+        #endif
+        return controller != nil
+    }
 
     func check() { controller?.checkForUpdates(nil) }
 

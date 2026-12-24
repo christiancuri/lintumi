@@ -94,7 +94,7 @@ final class AppModel {
     private func connect(_ account: Account) {
         do {
             let api = APIClient(server: preferences.server, transport: URLSessionTransport(), store: accounts, account: account)
-            let engine = try SyncEngine(account: account, api: api, accounts: accounts, directory: directory)
+            let engine = try SyncEngine(account: account, api: api, directory: directory)
             self.engine = engine
             email = account.email
             attach(engine, engine.events)

@@ -36,14 +36,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func start(_ model: AppModel, updater: Updater, then: (Windows, StatusItem) -> Void) {
         model.preferences.applyTheme()
         let windows = Windows(model: model, updater: updater)
-        let statusItem = StatusItem(model: model, updater: updater)
+        let statusItem = StatusItem(model: model, updater: updater) {
+            MainMenu.bird(target: self, isLinked: model.phase == .linked, hasUpdates: updater.isAvailable)
+        }
         self.model = model
         self.updater = updater
         self.windows = windows
         self.statusItem = statusItem
         model.showMain = { windows.showMain() }
         model.showSettings = { windows.showSettings($0) }
-        MainMenu.install(target: self)
+        MainMenu.install(target: self, hasUpdates: updater.isAvailable)
         followLanguage()
         then(windows, statusItem)
     }
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         withObservationTracking { _ = Localizer.shared.bundle } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                MainMenu.install(target: self)
+                MainMenu.install(target: self, hasUpdates: self.updater?.isAvailable == true)
                 self.windows?.updateTitles()
                 self.followLanguage()
             }
@@ -72,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Menu
 
     @objc func openSettings() { windows?.showSettings() }
+    @objc func checkForUpdates() { updater?.check() }
     @objc func openMain() { windows?.showMain() }
     @objc func newText() {
         if model?.phase == .linked { model?.writeNew() } else { windows?.showMain() }

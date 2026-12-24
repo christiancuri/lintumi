@@ -32,9 +32,10 @@ Put your Apple team id in `.team-id` (ignored by git) or in `$TEAM_ID`. Without 
 
 ## Release
 
-1. Add the version to `CHANGELOG.md`: those are the notes that the update shows.
-2. `make release VERSION=x.y.z` makes a signed and notarized DMG and a zip in `build/release/dist`. It needs the team id, an Apple account in Xcode and the `apple-notary` profile of notarytool.
-3. `make publish VERSION=x.y.z` signs the update, adds it to the feed and copies everything to `/opt/lintumi/releases` on the server, the feed last. `DRY_RUN=1` stops before the copy.
+All the apps come out together, with the number of the root `VERSION` file: see [docs/releasing.md](../../docs/releasing.md).
+
+- `make release` makes a signed and notarized DMG and a zip in `build/release/dist`. It needs the team id, an Apple account in Xcode and the `apple-notary` profile of notarytool.
+- `make publish` signs the update, adds it to the feed and copies everything to `/opt/lintumi/releases` on the server, the feed last. `DRY_RUN=1` stops before the copy. The root `scripts/release.sh` runs it.
 
 Installed copies read `https://lintumi.com/releases/appcast.xml` every hour. `https://lintumi.com/releases/lintumi.dmg` is always the newest version.
 

@@ -56,6 +56,7 @@ done
 
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
+[[ "$VERSION" == "$(tr -d '[:space:]' <../../VERSION)" ]] || die "$VERSION is not the version in the VERSION file, which all the apps share"
 if [[ -z "$BUILD" ]]; then
   IFS=. read -r MAJOR MINOR PATCH <<<"$VERSION"
   ((10#$MINOR < 100 && 10#$PATCH < 100)) || die "minor and patch go up to 99"

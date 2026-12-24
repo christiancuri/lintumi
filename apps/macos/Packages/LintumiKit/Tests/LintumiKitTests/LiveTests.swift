@@ -107,7 +107,7 @@ private let liveServer: URL? = ProcessInfo.processInfo.environment["LINTUMI_TEST
         try await phone.approve(offer.link)
         let account = try #require(try await linker.claim(offer))
         let api = APIClient(server: server, transport: URLSessionTransport(), store: accounts, account: account)
-        let engine = try SyncEngine(account: account, api: api, accounts: accounts, directory: nil)
+        let engine = try SyncEngine(account: account, api: api, directory: nil)
         let run = Task { await engine.run() }
         defer { run.cancel() }
         var events = engine.events.makeAsyncIterator()

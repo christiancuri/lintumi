@@ -19,8 +19,8 @@ final class RecordStore {
 
     private let db: SQLite
 
-    /// `nil` keeps everything in memory.
-    init(directory: URL?) throws {
+    /// `deviceID` is this link's. Without a `directory`, everything stays in memory.
+    init(directory: URL?, deviceID: String) throws {
         guard let directory else {
             db = try SQLite(path: ":memory:")
             try migrate()
@@ -29,6 +29,20 @@ final class RecordStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         db = try SQLite(path: directory.appending(path: Self.fileName).path(percentEncoded: false))
         try migrate()
+        try claim(deviceID)
+    }
+
+    /// If the files of an old link could not be deleted, its reading position would make this one skip changes.
+    private func claim(_ deviceID: String) throws {
+        let owner = try db.run("SELECT device FROM owner").first?[0].text
+        guard owner != deviceID else { return }
+        try transaction {
+            // Files from before 0.2.0 have no owner: they are of the link in use.
+            if owner != nil {
+                for table in ["owner", "meta", "messages", "contacts", "commands", "tombstones", "conversations"] { try db.run("DELETE FROM \(table)") }
+            }
+            try db.run("INSERT INTO owner VALUES (?)", [.text(deviceID)])
+        }
     }
 
     private static let fileName = "records.sqlite"
@@ -45,6 +59,7 @@ final class RecordStore {
         PRAGMA journal_mode = WAL;
         PRAGMA secure_delete = ON;
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS owner (device TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation TEXT NOT NULL, direction TEXT NOT NULL,
             at INTEGER NOT NULL, read INTEGER NOT NULL, status TEXT NOT NULL, payload TEXT NOT NULL, seq INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY, payload TEXT NOT NULL, seq INTEGER NOT NULL);

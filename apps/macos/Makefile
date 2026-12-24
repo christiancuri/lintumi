@@ -4,6 +4,8 @@ SCHEME       := Lintumi
 DERIVED_DATA := build/DerivedData
 PRODUCTS     := $(DERIVED_DATA)/Build/Products
 KIT          := Packages/LintumiKit
+# One version for all the apps. Another one is refused by the scripts.
+VERSION      ?= $(strip $(shell cat ../../VERSION))
 
 # Team for signing: $TEAM_ID, else the gitignored .team-id. Never echoed. Without one the build is signed ad hoc,
 # and without the hardened runtime, which would refuse to load Sparkle.
@@ -17,7 +19,7 @@ MASK    := sed "s/$(TEAM_ID)/<team>/g"
 endif
 
 XCODEBUILD = set -o pipefail; xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination 'platform=macOS,arch=arm64' \
-	-derivedDataPath $(DERIVED_DATA) $(SIGNING)
+	-derivedDataPath $(DERIVED_DATA) MARKETING_VERSION=$(VERSION) $(SIGNING)
 
 SHELL := /bin/bash
 .PHONY: gen build build-release run demo test test-live lint release publish sparkle-key clean
@@ -53,14 +55,13 @@ lint:
 	swiftlint lint --strict
 	scripts/check-strings.py
 
-# Developer ID signed, notarized DMG and zip in build/release/dist. Nothing is uploaded.
+# Developer ID signed, notarized DMG and zip in build/release/dist. Nothing is uploaded. SKIP_NOTARIZE=1 for a local test.
 release:
-	@test -n "$(VERSION)" || { echo "usage: make release VERSION=x.y.z [BUILD=n] [SKIP_NOTARIZE=1]"; exit 1; }
 	@TEAM_ID="$(TEAM_ID)" scripts/release.sh "$(VERSION)" $(if $(BUILD),--build "$(BUILD)") $(if $(filter 1,$(SKIP_NOTARIZE)),--skip-notarize)
 
 # Puts what `make release` made on lintumi.com/releases, the update feed last. DRY_RUN=1 stops before the upload.
+# scripts/release.sh at the root calls it, together with the other apps.
 publish:
-	@test -n "$(VERSION)" || { echo "usage: make publish VERSION=x.y.z [YES=1] [DRY_RUN=1]"; exit 1; }
 	@VERSION="$(VERSION)" YES="$(YES)" DRY_RUN="$(DRY_RUN)" scripts/publish.sh
 
 # Sparkle's key in the login keychain (account "lintumi"): made on first use. Prints the public half, for project.yml.

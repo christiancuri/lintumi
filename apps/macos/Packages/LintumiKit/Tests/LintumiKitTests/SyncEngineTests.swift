@@ -4,17 +4,19 @@ import Testing
 
 extension SyncEngine {
     func holdPosting() { isFlushing = true }
+    func isEmpty() throws -> Bool { try store.seq == 0 && !store.hasHistory && store.messages().isEmpty }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct SyncEngineTests {
     private let url = URL(string: "http://localhost:1")!
 
-    private func engine(_ server: FakeServer, directory: URL? = nil, account: Account? = nil) async throws -> SyncEngine {
-        let account = try account ?? .test(), accounts = MemoryAccounts(account)
+    private func engine(
+        _ server: FakeServer, directory: URL? = nil, account: Account? = nil, accounts: MemoryAccounts? = nil
+    ) async throws -> SyncEngine {
+        let account = try account ?? .test(), accounts = accounts ?? MemoryAccounts(account)
         await server.on("GET devices") { _ in (200, "{\"devices\":[],\"epoch\":1}") }
-        return try SyncEngine(
-            account: account, api: APIClient(server: url, transport: server, store: accounts, account: account), accounts: accounts, directory: directory
-        )
+        let api = APIClient(server: url, transport: server, store: accounts, account: account, pause: { _ in })
+        return try SyncEngine(account: account, api: api, directory: directory)
     }
 
     private func page(_ messages: [String], seq: Int, more: Bool = false) -> String {
@@ -107,6 +109,54 @@ extension SyncEngine {
         let run = Task { await again.run() }
         for await event in again.events { if case let .inbox(inbox) = event { #expect(inbox.conversations.count == 2); break } }
         run.cancel()
+    }
+
+    /// 200: the refresh worked. 409: somebody else may have stored the new session.
+    @Test(arguments: [200, 409]) func aRefreshThatEndsAfterAnUnlinkChangesNothing(status: Int) async throws {
+        let server = FakeServer(), accounts = try MemoryAccounts(.test())
+        var next = try Account.test()
+        next.refreshToken = "next link"
+        await server.on("POST auth/logout") { _ in (204, "") }
+        await server.on("GET sync/changes") { _ in (401, errorJSON("token_expired")) }
+        await server.on("POST auth/refresh") { [next] _ in
+            while accounts.load() != nil { try await Task.sleep(for: .milliseconds(5)) }
+            accounts.save(next)
+            return status == 200 ? (200, sessionJSON("a2", "r2")) : (409, errorJSON("refresh_conflict"))
+        }
+        let engine = try await engine(server, accounts: accounts)
+        let pull = Task { try await engine.pull() }
+        while await !server.log.contains("POST auth/refresh") { try await Task.sleep(for: .milliseconds(5)) }
+        await engine.unlink()
+        _ = await pull.result
+        #expect(accounts.load()?.refreshToken == "next link")
+        #expect(await engine.api.current == nil)
+    }
+
+    @Test func recordsThatCouldNotBeDeletedAreNotTheNextLinks() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)"), path = directory.path()
+        defer { try? RecordStore.remove(directory: directory) }
+        let server = FakeServer(), account = try Account.test(), old = try await engine(server, directory: directory, account: account)
+        let only = try page([message("a", "Hi", account: account, seq: 9)], seq: 9)
+        await server.on("GET sync/changes") { _ in (200, only) }
+        try await old.pull()
+        // Nothing can be deleted from a folder that is read only.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: path)
+        await old.unlink()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
+        #expect(FileManager.default.fileExists(atPath: directory.appending(path: "records.sqlite").path()))
+
+        var next = account
+        next.deviceID = "next device"
+        #expect(try await engine(FakeServer(), directory: directory, account: next).isEmpty())
+    }
+
+    @Test func recordsFromBeforeOwnersAreKept() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)")
+        defer { try? RecordStore.remove(directory: directory) }
+        try RecordStore(directory: directory, deviceID: "device").setSeq(9)
+        try SQLite(path: directory.appending(path: "records.sqlite").path()).script("DROP TABLE owner")
+        #expect(try RecordStore(directory: directory, deviceID: "device").seq == 9)
+        #expect(try RecordStore(directory: directory, deviceID: "next device").seq == 0)
     }
 
     /// Answers `GET keys/me` with this bundle, wrapped for the account's Mac as the phone does.

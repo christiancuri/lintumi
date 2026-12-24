@@ -3,10 +3,10 @@ import AppKit
 /// The menu bar of the app while a window is open. Without an Edit menu, not even paste would work.
 @MainActor
 enum MainMenu {
-    static func install(target: AppDelegate) {
+    static func install(target: AppDelegate, hasUpdates: Bool) {
         let menu = NSMenu()
-        add(to: menu, "lintumi", [
-            item(L("About lintumi"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        let updates = hasUpdates ? [item(L("Check for updates…"), #selector(AppDelegate.checkForUpdates), target: target)] : []
+        add(to: menu, "lintumi", [item(L("About lintumi"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))] + updates + [
             .separator(),
             item(L("Settings…"), #selector(AppDelegate.openSettings), ",", target: target),
             .separator(),
@@ -34,6 +34,24 @@ enum MainMenu {
         ])
         NSApp.mainMenu = menu
         NSApp.windowsMenu = window
+    }
+
+    /// The menu of the bird in the menu bar.
+    static func bird(target: AppDelegate, isLinked: Bool, hasUpdates: Bool) -> NSMenu {
+        let menu = NSMenu()
+        func add(_ title: String, _ symbol: String, _ action: Selector, target: AnyObject) {
+            let item = item(title, action, target: target)
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            menu.addItem(item)
+        }
+        add(L("Open lintumi"), "macwindow", #selector(AppDelegate.openMain), target: target)
+        if isLinked { add(L("New text"), "square.and.pencil", #selector(AppDelegate.newText), target: target) }
+        menu.addItem(.separator())
+        if hasUpdates { add(L("Check for updates…"), "arrow.triangle.2.circlepath", #selector(AppDelegate.checkForUpdates), target: target) }
+        add(L("Settings…"), "gearshape", #selector(AppDelegate.openSettings), target: target)
+        menu.addItem(.separator())
+        add(L("Quit lintumi"), "power", #selector(NSApplication.terminate(_:)), target: NSApp)
+        return menu
     }
 
     @discardableResult

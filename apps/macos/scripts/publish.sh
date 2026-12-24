@@ -9,7 +9,8 @@
 # The app reads https://lintumi.com/releases/appcast.xml. It lists every version, newest first; each item points at
 # that version's DMG and is signed with the EdDSA key of the login keychain, account "lintumi" (make sparkle-key).
 # lintumi.dmg is the newest DMG under a name that never changes. The appcast goes last: until then nobody is told.
-# Release notes come from the "## <x.y.z>" section of CHANGELOG.md.
+# Release notes come from the root CHANGELOG.md. Safe to run again: what is already live is only checked.
+# scripts/release.sh at the root runs this together with the other apps: every release has all of them.
 set -euo pipefail
 
 HOST="${RELEASE_HOST:-personal-vps}"
@@ -35,19 +36,6 @@ version_gt() {
     ((10#${a[i]} < 10#${b[i]})) && return 1
   done
   return 1
-}
-
-# changelog_section <file> <version>: body of "## <version>" (heading may carry
-# a suffix such as " - 2026-11-03"), up to the next "## " heading, trimmed.
-changelog_section() {
-  awk -v v="$2" '
-    /^## / {
-      if (found) exit
-      h = substr($0, 4); sub(/^\[/, "", h)
-      if (h == v || index(h, v " ") == 1 || index(h, v "]") == 1) { found = 1; next }
-    }
-    found { print }
-  ' "$1" | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}'
 }
 
 # Minimal Markdown -> HTML for the Sparkle release notes (headings, bullets,
@@ -132,10 +120,24 @@ put() {
   echo "$2"
 }
 
+# verify <dmg> <appcast>: what the site gives is what is here.
+verify() {
+  step "Verifying"
+  # Asks for the file itself, not for a copy that a cache may have.
+  curl -fsSL -H 'Cache-Control: no-cache' "$BASE_URL/appcast.xml" | cmp - "$2" || die "$BASE_URL/appcast.xml is not the new feed"
+  local url
+  for url in "$BASE_URL/$(basename "$1")" "$BASE_URL/lintumi.dmg"; do
+    [[ "$(curl -fsSL "$url" | shasum -a 256 | cut -d' ' -f1)" == "$(shasum -a 256 "$1" | cut -d' ' -f1)" ]] \
+      || die "$url is not the DMG of this version"
+  done
+  echo "live: $BASE_URL/$(basename "$1")"
+}
+
 main() {
   cd "$(dirname "$0")/.."
   local dist="$PWD/build/release/dist" work="$PWD/build/release/publish" version="${VERSION:-}"
-  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: make publish VERSION=x.y.z [YES=1] [DRY_RUN=1]"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: make publish [YES=1] [DRY_RUN=1]"
+  [[ "$version" == "$(tr -d '[:space:]' <../../VERSION)" ]] || die "$version is not the version in the VERSION file, which all the apps share"
   local name="lintumi-$version" app="$PWD/build/release/export/lintumi.app"
   local dmg="$dist/$name.dmg" zip="$dist/$name.zip" appcast="$dist/appcast.xml"
 
@@ -157,14 +159,22 @@ main() {
 
   mkdir -p "$work"
   local notes="$work/notes.md"
-  changelog_section CHANGELOG.md "$version" >"$notes"
-  [[ -s "$notes" ]] || die "CHANGELOG.md has no '## $version' section"
+  ../../scripts/changelog.sh "$version" >"$notes"
   md_to_html <"$notes" >"$work/notes.html"
 
   step "Appcast"
   fetch_appcast "$work/feed.xml"
   local newest signature length
   newest="$(sed -n 's:.*<sparkle\:shortVersionString>\(.*\)</sparkle\:shortVersionString>.*:\1:p' "$work/feed.xml" | head -1)"
+  if [[ "$newest" == "$version" ]]; then
+    signature="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' "$work/feed.xml" | head -1)"
+    "$sparkle/sign_update" --account "$SPARKLE_ACCOUNT" --verify "$dmg" "$signature" \
+      || die "$version is already live with another DMG: a published version never changes"
+    cp "$work/feed.xml" "$appcast"
+    echo "$version is already live, with this DMG"
+    [[ "${DRY_RUN:-0}" == 1 ]] || verify "$dmg" "$appcast"
+    return 0
+  fi
   [[ -z "$newest" ]] || version_gt "$version" "$newest" || die "$version is not newer than $newest, already published"
   signature="$("$sparkle/sign_update" --account "$SPARKLE_ACCOUNT" -p "$dmg")" || die "sign_update failed"
   length="$(stat -f %z "$dmg")"
@@ -196,15 +206,7 @@ main() {
   put "$dist/lintumi.dmg" lintumi.dmg
   put "$appcast" appcast.xml
 
-  step "Verifying"
-  # Asks for the file itself, not for a copy that a cache may have.
-  curl -fsSL -H 'Cache-Control: no-cache' "$BASE_URL/appcast.xml" | cmp - "$appcast" || die "$BASE_URL/appcast.xml is not the new feed"
-  local url
-  for url in "$BASE_URL/$name.dmg" "$BASE_URL/lintumi.dmg"; do
-    [[ "$(curl -fsSL "$url" | shasum -a 256 | cut -d' ' -f1)" == "$(shasum -a 256 "$dmg" | cut -d' ' -f1)" ]] \
-      || die "$url is not the DMG of $version"
-  done
-  echo "published: $BASE_URL/$name.dmg"
+  verify "$dmg" "$appcast"
 }
 
 if [[ "${BASH_SOURCE[0]:-}" == "$0" ]]; then

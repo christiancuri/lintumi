@@ -37,6 +37,12 @@ public actor APIClient {
         account = next
     }
 
+    /// Deletes the account. Whatever still comes back from the network finds none, and stores nothing.
+    func forget() throws {
+        account = nil
+        try store.delete()
+    }
+
     // MARK: - Calls
 
     func call<Answer: Decodable & Sendable>(
@@ -135,7 +141,7 @@ public actor APIClient {
             } catch APIError.server(409, _) where attempt < 3 {
                 // Somebody else may have stored the new session. If not, its answer got lost, and the server takes the
                 // same token again after 10 seconds.
-                if let stored = try store.load(), stored.refreshToken != token {
+                if account != nil, let stored = try store.load(), stored.refreshToken != token {
                     account = stored
                     return
                 }

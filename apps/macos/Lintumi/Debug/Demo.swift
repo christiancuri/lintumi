@@ -5,7 +5,7 @@ import LintumiKit
 /// Invented data, for screenshots and for working on the windows without a phone. Nothing here is real, and
 /// neither the network nor the Keychain nor the user's settings are touched.
 ///
-///     lintumi --demo [--window main|code|codes|contacts|new|offline|failed|refused|link|menu]
+///     lintumi --demo [--window main|code|codes|contacts|new|offline|failed|refused|link|menu|bird|bird-control]
 ///             [--window settings|settings-codes|settings-phone|about]
 ///             [--popup code|copied|link|waiting] [--lang en|pt-BR] [--theme light|dark] [--hidden-from-sharing]
 @MainActor
@@ -59,10 +59,12 @@ struct Demo {
             case "settings-codes": windows.showSettings(.codes)
             case "settings-phone": windows.showSettings(.phone)
             case "about": windows.showSettings(.about)
-            case "menu":
+            case "menu", "bird", "bird-control":
                 NSApp.activate()
                 try? await Task.sleep(for: .milliseconds(700))
-                statusItem.show()
+                if window == "bird" { statusItem.click([.rightMouseDown, .rightMouseUp]) } else {
+                    statusItem.click([.leftMouseDown, .leftMouseUp], window == "menu" ? [] : .control)
+                }
             case "codes", "contacts":
                 model.section = window == "codes" ? .codes : .contacts
                 windows.showMain()

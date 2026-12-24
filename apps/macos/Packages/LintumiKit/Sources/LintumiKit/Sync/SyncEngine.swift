@@ -14,7 +14,6 @@ public actor SyncEngine {
     let now: @Sendable () -> Date
     var ring: KeyRing
     let deviceID: String
-    private let accounts: any AccountStore
     private let directory: URL?
     private let deviceKey: @Sendable () throws -> WrapOpener
 
@@ -32,21 +31,21 @@ public actor SyncEngine {
     private var connection: Task<Void, any Error>?
     private var rest: Task<Void, Never>?
     private var failures = 0
+    private var isWiped = false
 
     typealias WrapOpener = @Sendable (WrappedBundle, WrapContext) throws -> AccountBundle
 
     /// `directory` is where the encrypted records go; nil keeps them in memory.
     public init(
-        account: Account, api: APIClient, accounts: any AccountStore, directory: URL?, now: @escaping @Sendable () -> Date = { Date() }
+        account: Account, api: APIClient, directory: URL?, now: @escaping @Sendable () -> Date = { Date() }
     ) throws {
         (events, emit) = AsyncStream.makeStream()
         self.api = api
-        self.accounts = accounts
         self.directory = directory
         self.now = now
         ring = try KeyRing(account.bundle)
         deviceID = account.deviceID
-        store = try RecordStore(directory: directory)
+        store = try RecordStore(directory: directory, deviceID: account.deviceID)
         deviceKey = { [account] in
             let key = try account.privateKey()
             return { try Wrap.open($0, device: key, context: $1) }
@@ -65,7 +64,7 @@ public actor SyncEngine {
             do {
                 try await withTaskCancellationHandler { try await connection.value } onCancel: { connection.cancel() }
             } catch APIError.sessionEnded {
-                wipe()
+                await wipe()
                 emit.yield(.ended)
                 emit.finish()
                 return
@@ -95,17 +94,20 @@ public actor SyncEngine {
     /// Unlinks this Mac and forgets everything.
     public func unlink() async {
         _ = try? await api.raw("POST", "auth/logout")
-        wipe()
+        await wipe()
     }
 
-    private func wipe() {
+    /// Once: later, what is stored can be of the next link.
+    private func wipe() async {
+        guard !isWiped else { return }
+        isWiped = true
         messages = [:]
         people = [:]
         commands = [:]
-        do {
-            try accounts.delete()
-            if let directory { try RecordStore.remove(directory: directory) }
-        } catch {
+        do { try await api.forget() } catch {
+            Self.log.error("could not remove the account: \(String(describing: type(of: error)), privacy: .public)")
+        }
+        do { if let directory { try RecordStore.remove(directory: directory) } } catch {
             Self.log.error("could not remove the local data: \(String(describing: type(of: error)), privacy: .public)")
         }
     }

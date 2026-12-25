@@ -59,7 +59,7 @@ You can use the Android app without an account. Only linked devices need one.
 ## Features
 
 - **Read, reply and start texts** from the browser, the Mac or Windows. They leave from your phone, with your number.
-- **Codes, one click away.** lintumi finds the sign-in code in a text. On a Mac or a Windows PC, a small card shows it over any app; one click copies it, and the clipboard clears after 90 seconds.
+- **Codes, one click away.** lintumi finds the sign-in code in a text. On a Mac or a Windows PC, a short sound plays and a small card shows it over any app; one click copies it, and the clipboard clears after 90 seconds.
 - **Two SIMs.** Pick the SIM for each text, on the phone or on the computer.
 - **Pictures and groups** through MMS.
 - **Search** people and texts. It runs on your device, over decrypted texts.

@@ -226,10 +226,19 @@ public sealed partial class AppModel
     /// <summary>Before the app or Windows goes away: a code does not outlive them on the clipboard.</summary>
     public void ClearCode() => _codes.ClearNow();
 
+    private void PlaySound()
+    {
+        if (Preferences.PlaysSound)
+        {
+            _services.Shell.PlayCodeSound();
+        }
+    }
+
     /// <summary>The real card with a made-up code. Its button copies nothing.</summary>
     public void TryPopup()
     {
         var source = Source(T["Example"], 1);
+        PlaySound();
         _services.Popup.Show(
             new PopupContent.Code("123456", source), () => _services.Popup.Show(CopiedCard(source), duration: PopupContent.Glance));
     }

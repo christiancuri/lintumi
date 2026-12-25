@@ -28,10 +28,17 @@ public enum PopupPlacement {
 
 /// How long the card stays. The pointer over it stops the clock.
 public struct PopupClock: Equatable, Sendable {
+    /// What the settings offer, in seconds.
+    public static let choices = [5, 10, 20, 30, 60]
+    public static let usual = 10
+
+    /// The stored choice, when it is still one that the settings offer.
+    public static func seconds(_ stored: Int?) -> Int { stored.flatMap { choices.contains($0) ? $0 : nil } ?? usual }
+
     private var left: TimeInterval
     private var runningSince: Date?
 
-    public init(duration: TimeInterval = 9, now: Date) {
+    public init(duration: TimeInterval = TimeInterval(usual), now: Date) {
         left = duration
         runningSince = now
     }

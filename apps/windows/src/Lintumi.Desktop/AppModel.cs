@@ -438,6 +438,7 @@ public sealed partial class AppModel : ObservableObject, IDisposable
         var source = Source(sender, item.Sim);
         if (item.Code is { } code)
         {
+            PlaySound();
             if (Preferences.CopiesCodes)
             {
                 if (CopyCode(item) && Preferences.ShowsCodes)

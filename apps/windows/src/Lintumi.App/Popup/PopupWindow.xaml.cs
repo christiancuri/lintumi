@@ -51,7 +51,7 @@ public sealed partial class PopupWindow : Window, IPopup
         Place();
         _frame.ShowQuietly();
         Place();
-        _clock = new PopupClock(DateTimeOffset.UtcNow, duration);
+        _clock = new PopupClock(DateTimeOffset.UtcNow, duration ?? TimeSpan.FromSeconds(_preferences.PopupSeconds));
         Schedule();
         Look.Announce(Root);
     }

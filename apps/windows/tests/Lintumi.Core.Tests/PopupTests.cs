@@ -36,7 +36,7 @@ public sealed class PopupTests
     [Fact]
     public void The_pointer_stops_the_clock()
     {
-        var clock = new PopupClock(Now);
+        var clock = new PopupClock(Now, TimeSpan.FromSeconds(9));
         double Left(double at) => clock.Remaining(Now.AddSeconds(at)).TotalSeconds;
         Assert.Equal(5, Left(4));
         clock.Pause(Now.AddSeconds(4));

@@ -17,6 +17,21 @@ public sealed partial class CodesPane : UserControl
         InitializeComponent();
         (TopCenter.Tag, TopRight.Tag, BottomCenter.Tag, BottomRight.Tag) =
             (PopupPosition.TopCenter, PopupPosition.TopRight, PopupPosition.BottomCenter, PopupPosition.BottomRight);
+        foreach (var seconds in PopupClock.Choices)
+        {
+            var item = new RadioButton
+            {
+                Tag = seconds,
+                Content = $"{seconds} s",
+                GroupName = "Seconds",
+                Height = 30,
+                CornerRadius = new CornerRadius(15),
+                Style = (Style)Application.Current.Resources["ChoiceItem"],
+            };
+            item.Checked += OnSeconds;
+            Seconds.Children.Add(item);
+        }
+
         Follow.While(this, App.Model, change =>
         {
             if (change is null)
@@ -42,12 +57,21 @@ public sealed partial class CodesPane : UserControl
             item.IsChecked = (PopupPosition)item.Tag == _preferences.Position;
         }
 
+        SecondsRow.Show(t["Close by itself after"], t["The pointer over the card keeps it open"]);
+        AutomationProperties.SetName(Seconds, t["Close by itself after"]);
+        foreach (var item in Seconds.Children.Cast<RadioButton>())
+        {
+            item.IsChecked = (int)item.Tag == _preferences.PopupSeconds;
+        }
+
         ShowsRow.Show(t["Show codes over other apps"], t["A small card with a copy button, without taking the focus"]);
+        SoundRow.Show(t["Play a sound when a code arrives"]);
         CopiesRow.Show(t["Copy codes automatically"], t["Skips the button. The card says what was copied"]);
         ClearsRow.Show(t["Clear the clipboard after 90 seconds"], t["Only if you have not copied something else"]);
         ReadsRow.Show(t["Mark as read on the phone after copying"], t["The notification leaves the phone too"]);
         HidesRow.Show(t["Hide codes while sharing the screen"], t["The card stays out of calls and recordings"]);
         ShowsSwitch.IsOn = _preferences.ShowsCodes;
+        SoundSwitch.IsOn = _preferences.PlaysSound;
         CopiesSwitch.IsOn = _preferences.CopiesCodes;
         ClearsSwitch.IsOn = _preferences.ClearsClipboard;
         ReadsSwitch.IsOn = _preferences.MarksRead;
@@ -65,11 +89,20 @@ public sealed partial class CodesPane : UserControl
         }
     }
 
+    private void OnSeconds(object sender, RoutedEventArgs e)
+    {
+        if (!_isShowing)
+        {
+            _preferences.PopupSeconds = (int)((FrameworkElement)sender).Tag;
+        }
+    }
+
     private void OnSwitch(object sender, RoutedEventArgs e)
     {
         if (!_isShowing)
         {
             _preferences.ShowsCodes = ShowsSwitch.IsOn;
+            _preferences.PlaysSound = SoundSwitch.IsOn;
             _preferences.CopiesCodes = CopiesSwitch.IsOn;
             _preferences.ClearsClipboard = ClearsSwitch.IsOn;
             _preferences.MarksRead = ReadsSwitch.IsOn;

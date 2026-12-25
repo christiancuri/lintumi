@@ -38,7 +38,10 @@ public static class PopupPlacement
 /// <summary>How long the card stays. The pointer over it stops the clock.</summary>
 public sealed class PopupClock(DateTimeOffset now, TimeSpan? duration = null)
 {
-    public static readonly TimeSpan Duration = TimeSpan.FromSeconds(9);
+    /// <summary>What the settings offer, in seconds.</summary>
+    public static readonly IReadOnlyList<int> Choices = [5, 10, 20, 30, 60];
+
+    public static readonly TimeSpan Duration = TimeSpan.FromSeconds(10);
 
     /// <summary>Leaves time to read on after the pointer goes.</summary>
     public static readonly TimeSpan AtLeast = TimeSpan.FromSeconds(2);

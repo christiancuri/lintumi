@@ -29,6 +29,8 @@ public sealed class Preferences : ObservableObject
     private bool _marksRead;
     private bool _hidesFromSharing;
     private bool _checksForUpdates;
+    private bool _playsSound;
+    private int _popupSeconds;
     private PopupPosition _position;
     private AppLanguage _language;
     private AppTheme _theme;
@@ -48,6 +50,10 @@ public sealed class Preferences : ObservableObject
         _marksRead = file.GetFlag("marksRead") ?? true;
         _hidesFromSharing = file.GetFlag("hidesFromSharing") ?? true;
         _checksForUpdates = file.GetFlag("checksForUpdates") ?? true;
+        _playsSound = file.GetFlag("playsSound") ?? true;
+        _popupSeconds = file.GetNumber("popupSeconds") is { } seconds && PopupClock.Choices.Contains(seconds)
+            ? seconds
+            : (int)PopupClock.Duration.TotalSeconds;
         _position = Read("position", PopupPosition.TopRight);
         _theme = Read("theme", AppTheme.System);
         _language = Languages.Parse(file.GetText("language")) ?? AppLanguage.System;
@@ -68,6 +74,21 @@ public sealed class Preferences : ObservableObject
     public bool HidesFromSharing { get => _hidesFromSharing; set => Keep(ref _hidesFromSharing, value, "hidesFromSharing"); }
 
     public bool ChecksForUpdates { get => _checksForUpdates; set => Keep(ref _checksForUpdates, value, "checksForUpdates"); }
+
+    public bool PlaysSound { get => _playsSound; set => Keep(ref _playsSound, value, "playsSound"); }
+
+    /// <summary>How long a card stays.</summary>
+    public int PopupSeconds
+    {
+        get => _popupSeconds;
+        set
+        {
+            if (Set(ref _popupSeconds, value))
+            {
+                _file.Set("popupSeconds", value);
+            }
+        }
+    }
 
     public PopupPosition Position
     {

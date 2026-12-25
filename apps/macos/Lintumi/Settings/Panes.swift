@@ -68,6 +68,10 @@ struct CodesPane: View {
                 }
             }
             .padding(EdgeInsets(top: 2, leading: 22, bottom: 20, trailing: 22))
+            Divider().overlay(Palette.line)
+            SettingRow(title: L("Close by itself after"), detail: L("The pointer over the card keeps it open")) {
+                Choice(options: PopupClock.choices.map { ($0, "\($0) s") }, selection: $preferences.popupSeconds)
+            }
         }
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line))
@@ -76,6 +80,7 @@ struct CodesPane: View {
             SwitchRow(
                 title: L("Show codes over other apps"), detail: L("A small card with a copy button, without taking the focus"), isOn: $preferences.showsCodes
             )
+            SwitchRow(title: L("Play a sound when a code arrives"), isOn: $preferences.playsSound)
             SwitchRow(title: L("Copy codes automatically"), detail: L("Skips the button. The card says what was copied"), isOn: $preferences.copiesCodes)
             SwitchRow(
                 title: L("Clear the clipboard after 90 seconds"), detail: L("Only if you have not copied something else"), isOn: $preferences.clearsClipboard
@@ -90,6 +95,7 @@ struct CodesPane: View {
     /// The real card with a made-up code. Its button copies nothing.
     private func tryIt() {
         let source = model.source(L("Example"), sim: 1)
+        if preferences.playsSound { CodeSound.play() }
         model.popup.show(PopupCard.Content(kind: .code("123456"), source: source), preferences) {
             model.popup.show(model.copiedCard(source), preferences, duration: 3)
         }

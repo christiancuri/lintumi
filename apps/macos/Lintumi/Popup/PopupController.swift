@@ -2,6 +2,17 @@ import AppKit
 import LintumiKit
 import SwiftUI
 
+/// What is heard when a code arrives.
+@MainActor
+enum CodeSound {
+    private static let sound = Bundle.main.url(forResource: "code", withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
+
+    static func play() {
+        sound?.stop() // Two codes in a row are two sounds.
+        sound?.play()
+    }
+}
+
 /// Shows one card over every app and space, without ever taking the focus. A new card replaces the old one.
 @MainActor
 final class PopupController {
@@ -9,7 +20,7 @@ final class PopupController {
     private var clock = PopupClock(now: .now)
     private var timer: Task<Void, Never>?
 
-    func show(_ content: PopupCard.Content, _ preferences: Preferences, duration: TimeInterval = 9, action: @escaping () -> Void = {}) {
+    func show(_ content: PopupCard.Content, _ preferences: Preferences, duration: TimeInterval? = nil, action: @escaping () -> Void = {}) {
         dismiss()
         let host = CardHost(rootView: PopupCard(content: content, action: action))
         host.onHover = { [weak self] in self?.hover($0) }
@@ -32,7 +43,7 @@ final class PopupController {
         }
         panel.orderFrontRegardless()
         self.panel = panel
-        clock = PopupClock(duration: duration, now: .now)
+        clock = PopupClock(duration: duration ?? TimeInterval(preferences.popupSeconds), now: .now)
         schedule()
     }
 

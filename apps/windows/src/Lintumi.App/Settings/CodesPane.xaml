@@ -63,12 +63,18 @@
           <RadioButton x:Name="BottomCenter" Grid.Column="4" HorizontalContentAlignment="Center" VerticalContentAlignment="Bottom" Checked="OnPosition" GroupName="Position" Style="{StaticResource PositionButton}" />
           <RadioButton x:Name="BottomRight" Grid.Column="6" HorizontalContentAlignment="Right" VerticalContentAlignment="Bottom" Checked="OnPosition" GroupName="Position" Style="{StaticResource PositionButton}" />
         </Grid>
+        <settings:SettingRow x:Name="SecondsRow">
+          <StackPanel x:Name="Seconds" Padding="3" Background="{ThemeResource MistBrush}" CornerRadius="18" Orientation="Horizontal" Spacing="2" />
+        </settings:SettingRow>
       </StackPanel>
     </Border>
     <Border Style="{StaticResource Card}">
       <StackPanel>
       <settings:SettingRow x:Name="ShowsRow" IsFirst="True">
         <ToggleSwitch x:Name="ShowsSwitch" Style="{StaticResource PlainSwitch}" Toggled="OnSwitch" />
+      </settings:SettingRow>
+      <settings:SettingRow x:Name="SoundRow">
+        <ToggleSwitch x:Name="SoundSwitch" Style="{StaticResource PlainSwitch}" Toggled="OnSwitch" />
       </settings:SettingRow>
       <settings:SettingRow x:Name="CopiesRow">
         <ToggleSwitch x:Name="CopiesSwitch" Style="{StaticResource PlainSwitch}" Toggled="OnSwitch" />

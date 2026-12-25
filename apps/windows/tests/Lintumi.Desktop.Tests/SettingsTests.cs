@@ -18,6 +18,7 @@ public sealed class SettingsTests : IDisposable
     {
         var preferences = Load();
         Assert.True(preferences is { ShowsCodes: true, CopiesCodes: false, ClearsClipboard: true, MarksRead: true, HidesFromSharing: true });
+        Assert.True(preferences is { PlaysSound: true, PopupSeconds: 10 });
         Assert.Equal((PopupPosition.TopRight, AppTheme.System, AppLanguage.System), (preferences.Position, preferences.Theme, preferences.Language));
     }
 
@@ -27,7 +28,9 @@ public sealed class SettingsTests : IDisposable
         var first = Load();
         (first.CopiesCodes, first.HidesFromSharing, first.Position) = (true, false, PopupPosition.BottomRight);
         (first.Theme, first.Language, first.CustomServer) = (AppTheme.Dark, AppLanguage.Portuguese, "https://texts.example.com");
+        (first.PlaysSound, first.PopupSeconds) = (false, 30);
         var second = Load();
+        Assert.True(second is { PlaysSound: false, PopupSeconds: 30 });
         Assert.True(second is { CopiesCodes: true, HidesFromSharing: false, Position: PopupPosition.BottomRight, Theme: AppTheme.Dark });
         Assert.Equal("Ajustes", second.Strings["Settings"]);
         Assert.Equal("texts.example.com", second.Server.Host);
@@ -36,7 +39,7 @@ public sealed class SettingsTests : IDisposable
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]
-    [InlineData("{\"theme\":7,\"copiesCodes\":\"yes\",\"position\":\"Middle\",\"server\":\"http://example.com\"}")]
+    [InlineData("{\"theme\":7,\"copiesCodes\":\"yes\",\"position\":\"Middle\",\"popupSeconds\":7,\"server\":\"http://example.com\"}")]
     public void A_damaged_file_counts_as_empty(string content)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(File)!);
@@ -44,6 +47,7 @@ public sealed class SettingsTests : IDisposable
         var preferences = Load();
         Assert.Equal((AppTheme.System, false, PopupPosition.TopRight), (preferences.Theme, preferences.CopiesCodes, preferences.Position));
         Assert.Equal(new Uri(Preferences.DefaultServer), preferences.Server);
+        Assert.Equal(10, preferences.PopupSeconds);
     }
 
     [Theory]

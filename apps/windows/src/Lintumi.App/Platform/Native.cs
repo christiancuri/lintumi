@@ -37,6 +37,13 @@ internal static partial class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool AllowSetForegroundWindow(uint processId);
 
+    /// <summary>Returns at once. Silent when the file is missing, and at the volume of the system's own sounds.</summary>
+    public static void PlaySoundFile(string path) => PlaySound(path, 0, 0x0001 | 0x0002 | 0x20000 | 0x200000); // Async, no default, file, system.
+
+    [LibraryImport("winmm.dll", EntryPoint = "PlaySoundW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PlaySound(string sound, nint module, uint flags);
+
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetForegroundWindow(nint window);

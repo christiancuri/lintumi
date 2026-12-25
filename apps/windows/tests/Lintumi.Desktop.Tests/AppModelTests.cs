@@ -152,6 +152,26 @@ public sealed class AppModelTests
         Assert.Null(stage.Popup.Content);
     });
 
+    [Theory]
+    [InlineData(true, true, 1)]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 0)]
+    public void A_code_is_heard_even_without_the_card(bool plays, bool shows, int sounds) => UiThread.Run(async () =>
+    {
+        var stage = new Stage();
+        (stage.Preferences.PlaysSound, stage.Preferences.ShowsCodes) = (plays, shows);
+        await ArriveAsync(stage, Texts.In("1", Texts.Bank, Code));
+        Assert.Equal(sounds, stage.Shell.Sounds);
+    });
+
+    [Fact]
+    public void A_text_without_a_code_makes_no_sound() => UiThread.Run(async () =>
+    {
+        var stage = new Stage();
+        await ArriveAsync(stage, Texts.In("1", Texts.Marina, "See you at 7"));
+        Assert.Equal(0, stage.Shell.Sounds);
+    });
+
     [Fact]
     public void A_busy_clipboard_is_said_and_not_shown_as_copied() => UiThread.Run(async () =>
     {

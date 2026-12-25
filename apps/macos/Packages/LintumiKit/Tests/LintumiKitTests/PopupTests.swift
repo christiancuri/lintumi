@@ -28,7 +28,7 @@ import Testing
     }
 
     @Test func thePointerStopsTheClock() {
-        var clock = PopupClock(now: now)
+        var clock = PopupClock(duration: 9, now: now)
         #expect(clock.remaining(now: now + 4) == 5)
         clock.pause(now: now + 4)
         #expect(clock.isPaused && clock.remaining(now: now + 60) == 5)
@@ -37,6 +37,11 @@ import Testing
         clock.pause(now: now + 64.5)
         clock.resume(now: now + 70)
         #expect(clock.remaining(now: now + 70) == 2, "time to read on")
+    }
+
+    @Test func onlyOfferedTimesCount() {
+        #expect(PopupClock.seconds(30) == 30)
+        #expect(PopupClock.seconds(7) == 10 && PopupClock.seconds(nil) == 10)
     }
 
     @Test func placement() {

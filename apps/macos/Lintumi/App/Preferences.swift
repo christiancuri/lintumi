@@ -15,6 +15,9 @@ final class Preferences {
     var clearsClipboard: Bool { didSet { defaults.set(clearsClipboard, forKey: "clearsClipboard") } }
     var marksRead: Bool { didSet { defaults.set(marksRead, forKey: "marksRead") } }
     var hidesFromSharing: Bool { didSet { defaults.set(hidesFromSharing, forKey: "hidesFromSharing") } }
+    var playsSound: Bool { didSet { defaults.set(playsSound, forKey: "playsSound") } }
+    /// How long a card stays.
+    var popupSeconds: Int { didSet { defaults.set(popupSeconds, forKey: "popupSeconds") } }
     var position: PopupPosition { didSet { defaults.set(position.rawValue, forKey: "position") } }
     var language: AppLanguage {
         didSet {
@@ -39,6 +42,8 @@ final class Preferences {
         clearsClipboard = flag("clearsClipboard", true)
         marksRead = flag("marksRead", true)
         hidesFromSharing = flag("hidesFromSharing", true)
+        playsSound = flag("playsSound", true)
+        popupSeconds = PopupClock.seconds(defaults.object(forKey: "popupSeconds") as? Int)
         position = defaults.string(forKey: "position").flatMap(PopupPosition.init) ?? .bottomCenter
         language = defaults.string(forKey: "language").flatMap(AppLanguage.init) ?? .system
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system

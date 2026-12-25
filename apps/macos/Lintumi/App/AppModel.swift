@@ -238,6 +238,7 @@ final class AppModel {
     private func arrived(_ item: ChatItem, sender: String) {
         let source = source(sender, sim: item.sim)
         if item.code != nil {
+            if preferences.playsSound { CodeSound.play() }
             if preferences.copiesCodes {
                 copyCode(item)
                 if preferences.showsCodes { popup.show(copiedCard(source), preferences) }

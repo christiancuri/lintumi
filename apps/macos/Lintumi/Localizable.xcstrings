@@ -405,6 +405,23 @@
         }
       }
     },
+    "Close by itself after": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close by itself after"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fechar sozinho depois de"
+          }
+        }
+      }
+    },
     "Code copied": {
       "extractionState": "manual",
       "localizations": {
@@ -1612,6 +1629,23 @@
         }
       }
     },
+    "Play a sound when a code arrives": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play a sound when a code arrives"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar um som quando chegar um código"
+          }
+        }
+      }
+    },
     "Point the camera at this code.": {
       "extractionState": "manual",
       "localizations": {
@@ -2254,6 +2288,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "A notificação também some do celular"
+          }
+        }
+      }
+    },
+    "The pointer over the card keeps it open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pointer over the card keeps it open"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com o mouse em cima, o cartão continua aberto"
           }
         }
       }

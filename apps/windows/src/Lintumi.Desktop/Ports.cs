@@ -14,6 +14,9 @@ public interface IDesktopShell
 
     void OpenLink(Uri url);
 
+    /// <summary>What is heard when a code arrives.</summary>
+    void PlayCodeSound();
+
     /// <summary>Asks where to save a file. Null when the user gives up.</summary>
     Task<string?> PickSavePathAsync(string fileName);
 

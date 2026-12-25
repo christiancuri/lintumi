@@ -52,6 +52,8 @@ internal sealed class DesktopShell(SettingsFile settings) : IDesktopShell
         }
     }
 
+    public void PlayCodeSound() => Native.PlaySoundFile(Path.Combine(AppContext.BaseDirectory, "Assets", "code.wav"));
+
     public async Task<string?> PickSavePathAsync(string fileName)
     {
         if (Front is not { } window)

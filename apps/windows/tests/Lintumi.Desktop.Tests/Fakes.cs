@@ -272,7 +272,11 @@ internal sealed class FakeShell : IDesktopShell
     {
     }
 
+    public int Sounds { get; private set; }
+
     public void OpenLink(Uri url) => Opened = url;
+
+    public void PlayCodeSound() => Sounds++;
 
     public Task<string?> PickSavePathAsync(string fileName)
     {

@@ -3,6 +3,17 @@
 One section for each version, for all the apps: they always come out together, with the same number. The update window
 of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
 
+## 0.3.0
+
+### Mac and Windows
+
+- A short sound plays when a code arrives. You can turn it off in Settings, under Codes.
+- You choose how long the card stays on the screen before it closes by itself: 5, 10, 20, 30 or 60 seconds.
+
+### Android
+
+- No changes: every app comes out with the same number.
+
 ## 0.2.3
 
 ### Mac

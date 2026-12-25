@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { SignJWT, importPKCS8 } from "jose";
 import { z } from "zod";
 
-import type { PushResult, PushSender } from "./push-sender.ts";
+import type { PushResult, PushSender, Urgency } from "./push-sender.ts";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -48,7 +48,7 @@ export class FcmSender implements PushSender {
     this.#fetch = fetchImpl;
   }
 
-  async wake(token: string): Promise<PushResult> {
+  async wake(token: string, urgency: Urgency): Promise<PushResult> {
     const response = await this.#fetch(
       `https://fcm.googleapis.com/v1/projects/${this.#account.project_id}/messages:send`,
       {
@@ -61,7 +61,12 @@ export class FcmSender implements PushSender {
           message: {
             token,
             data: { type: "wake" },
-            android: { priority: "HIGH", collapse_key: "wake", ttl: "86400s" },
+            // One key each: a message that can wait must not replace an urgent one.
+            android: {
+              priority: urgency === "now" ? "HIGH" : "NORMAL",
+              collapse_key: `wake-${urgency}`,
+              ttl: "86400s",
+            },
           },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),

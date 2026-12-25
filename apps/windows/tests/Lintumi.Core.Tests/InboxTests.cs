@@ -6,6 +6,8 @@ public sealed class InboxTests
 {
     private const string Marina = "+551155500118";
 
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+
     private static readonly Person[] People = [new("Marina Sales", Marina), new("Tomás Rey", "+552155500177")];
 
     [Fact]
@@ -64,6 +66,34 @@ public sealed class InboxTests
         Assert.Equal([Delivery.Failed()], Items(byCommand).Select(item => item.Delivery));
         var byMessage = Build([Out("m", status)], [Sending("k", CommandState.Failed, message: "m")]);
         Assert.Equal([Delivery.Failed()], Items(byMessage).Select(item => item.Delivery));
+    }
+
+    [Fact]
+    public void A_command_the_server_removed_is_not_waited_for()
+    {
+        const long Week = 7L * 24 * 3600 * 1000;
+        static PlainCommand Old(string id, CommandState state, long age, bool isLocal = false)
+        {
+            var plain = Sending(id, state, isLocal: isLocal);
+            return plain with { Command = plain.Command with { CreatedAt = Now.ToUnixTimeMilliseconds() - age } };
+        }
+
+        static Delivery? Of(PlainCommand command, params PlainMessage[] messages) =>
+            Build(messages, [command]).Conversations[0].Last?.Delivery;
+        Assert.Equal(Delivery.WaitingPhone, Of(Old("k", CommandState.Queued, Week)));
+        Assert.Equal(Delivery.Sending, Of(Old("k", CommandState.Accepted, Week)));
+        Assert.Equal(Delivery.Expired, Of(Old("k", CommandState.Queued, Week + 1, isLocal: true)));
+        Assert.Equal(Delivery.Expired, Of(Old("k", CommandState.Queued, Week + 1)));
+        Assert.Equal(Delivery.Uncertain, Of(Old("k", CommandState.Accepted, Week + 1)));
+        Assert.Equal(Delivery.Failed(), Of(Old("k", CommandState.Failed, Week + 1)));
+
+        var pending = Out("m", MessageStatus.Pending, command: "k");
+        Assert.Equal(Delivery.Sending, Of(Old("k", CommandState.Accepted, Week), pending));
+        Assert.Equal(Delivery.Uncertain, Of(Old("k", CommandState.Queued, Week + 1), pending));
+        Assert.Equal(Delivery.Uncertain, Of(Old("k", CommandState.Accepted, Week + 1), pending));
+
+        var delete = Old("d", CommandState.Queued, Week + 1) with { Send = null, Delete = new() { MessageIds = ["a"] } };
+        Assert.False(Items(Build([Text("a", at: 10)], [delete])).Single().IsDeleting);
     }
 
     [Fact]
@@ -164,7 +194,7 @@ public sealed class InboxTests
     private static IEnumerable<ChatItem> Items(Inbox inbox) => inbox.Conversations.SelectMany(conversation => conversation.Items);
 
     private static Inbox Build(PlainMessage[] messages, PlainCommand[]? commands = null, Dictionary<string, long>? readUpTo = null) =>
-        Inbox.Build(messages, People, commands ?? [], readUpTo);
+        Inbox.Build(messages, People, commands ?? [], readUpTo, now: Now);
 
     private static PlainMessage Out(string id, MessageStatus status, string? command = null)
     {
@@ -198,7 +228,7 @@ public sealed class InboxTests
             State = state,
             ErrorCode = error,
             MessageId = message,
-            CreatedAt = 50,
+            CreatedAt = Now.ToUnixTimeMilliseconds(),
             ExpiresAt = 0,
             DeviceId = "d",
             Seq = 1,

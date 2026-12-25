@@ -86,7 +86,8 @@ internal static class Texts
         },
         Send: new SendPayload([to], body));
 
-    public static Inbox Inbox(IEnumerable<PlainMessage> messages, params PlainCommand[] commands) => Core.Inbox.Build(messages, People, commands);
+    public static Inbox Inbox(IEnumerable<PlainMessage> messages, params PlainCommand[] commands) =>
+        Core.Inbox.Build(messages, People, commands, now: Noon.AddHours(1));
 
     private static PlainMessage Make(
         string id, string conversation, Direction direction, ValueList<string> addresses, string? from, string body, DateTimeOffset? at, int? sim, bool isRead) => new(

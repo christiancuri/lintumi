@@ -40,12 +40,7 @@ export async function attachmentsRoutes(app: FastifyInstance): Promise<void> {
       if (!Buffer.isBuffer(body) || body.length < NONCE_BYTES + TAG_BYTES) {
         throw new ApiError(400, "invalid_request");
       }
-      await AttachmentsService.put(
-        requireAuth(request).userId,
-        id,
-        epoch,
-        body,
-      );
+      await AttachmentsService.put(requireAuth(request), id, epoch, body);
       return reply.status(201).send();
     },
   );

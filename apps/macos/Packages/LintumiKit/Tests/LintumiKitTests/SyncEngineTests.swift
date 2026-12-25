@@ -69,7 +69,7 @@ extension SyncEngine {
         #expect(await engine.inbox.conversations[0].last?.delivery == .waitingServer)
         await server.on("POST commands") { request in
             var body = try #require(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
-            body.merge(["state": "queued", "createdAt": 5, "deviceId": "device", "seq": 7], uniquingKeysWith: { $1 })
+            body.merge(["state": "queued", "createdAt": Date().milliseconds, "deviceId": "device", "seq": 7], uniquingKeysWith: { $1 })
             body["errorCode"] = NSNull()
             body["messageId"] = NSNull()
             return (201, String(bytes: try JSONSerialization.data(withJSONObject: body), encoding: .utf8) ?? "")

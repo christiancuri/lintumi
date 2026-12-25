@@ -83,7 +83,7 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
     private void Emit(SyncEvent change) => _events.Writer.TryWrite(change);
 
     private void Publish() =>
-        Emit(new SyncEvent.InboxChanged(Inbox.Build(_messages, _people, _commands, readUpTo: _readUpTo, archivedAt: _archivedAt)));
+        Emit(new SyncEvent.InboxChanged(Inbox.Build(_messages, _people, _commands, readUpTo: _readUpTo, archivedAt: _archivedAt, now: time.GetUtcNow())));
 
     private Task Change(Action change)
     {

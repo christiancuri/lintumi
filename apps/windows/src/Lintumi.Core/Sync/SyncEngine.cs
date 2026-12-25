@@ -257,7 +257,8 @@ public sealed partial class SyncEngine : IMessaging, IAsyncDisposable
             _states.ToDictionary(pair => pair.Key, pair => pair.Value.ReadUpTo, StringComparer.Ordinal),
             _states.Where(pair => pair.Value.ArchivedAt is not null)
                 .ToDictionary(pair => pair.Key, pair => pair.Value.ArchivedAt!.Value, StringComparer.Ordinal),
-            _tombstones);
+            _tombstones,
+            _time.GetUtcNow());
         Emit(new SyncEvent.InboxChanged(_inbox));
     }
 

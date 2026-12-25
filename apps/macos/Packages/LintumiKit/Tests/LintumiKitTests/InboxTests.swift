@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 private let marina = "+551155500118"
+private let now = Date(milliseconds: 1_800_000_000_000)
 
 private func message(
     _ id: String, in conversation: String = "c1", _ direction: Direction = .incoming, at: Int64, read: Bool = true, status: MessageStatus = .received,
@@ -15,7 +16,8 @@ private func message(
 }
 
 private func command(
-    _ id: String, _ state: CommandState, to addresses: [String] = [marina], at: Int64 = 50, error: String? = nil, message: String? = nil, local: Bool = false
+    _ id: String, _ state: CommandState, to addresses: [String] = [marina], at: Int64 = Date().milliseconds, error: String? = nil,
+    message: String? = nil, local: Bool = false
 ) -> PlainCommand {
     PlainCommand(
         command: Command(
@@ -74,6 +76,30 @@ private let people = [Person(name: "Marina Sales", address: marina), Person(name
             messages: [message("m", .outgoing, at: 60, status: status)], people: people, commands: [command("k", .failed, message: "m")]
         )
         #expect(byMessage.conversations.flatMap(\.items).map(\.delivery) == [.failed(code: nil)])
+    }
+
+    @Test func aCommandTheServerRemovedIsNotWaitedFor() {
+        let week: Int64 = 7 * 24 * 3600 * 1000
+        func delivery(_ state: CommandState, age: Int64, local: Bool = false, messages: [PlainMessage] = []) -> Delivery? {
+            let old = command("k", state, at: now.milliseconds - age, local: local)
+            return Inbox.build(messages: messages, people: people, commands: [old], now: now).conversations[0].last?.delivery
+        }
+        #expect(delivery(.queued, age: week) == .waitingPhone)
+        #expect(delivery(.accepted, age: week) == .sending)
+        #expect(delivery(.queued, age: week + 1, local: true) == .expired)
+        #expect(delivery(.queued, age: week + 1) == .expired)
+        #expect(delivery(.accepted, age: week + 1) == .uncertain)
+        #expect(delivery(.failed, age: week + 1) == .failed(code: nil))
+
+        let pending = [message("m", .outgoing, at: 60, status: .pending, command: "k")]
+        #expect(delivery(.accepted, age: week, messages: pending) == .sending)
+        #expect(delivery(.queued, age: week + 1, messages: pending) == .uncertain)
+        #expect(delivery(.accepted, age: week + 1, messages: pending) == .uncertain)
+
+        var delete = command("d", .queued, at: now.milliseconds - week - 1)
+        delete.content = .delete(DeletePayload(messageIds: ["a"]))
+        let kept = Inbox.build(messages: [message("a", at: 10)], people: people, commands: [delete], now: now)
+        #expect(kept.conversations[0].items.map(\.isDeleting) == [false])
     }
 
     @Test func nullSenderAndSIM() throws {

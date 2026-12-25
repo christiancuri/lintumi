@@ -12,6 +12,7 @@ export const MAX_MESSAGES_PER_PUT = 200;
 export const MAX_CONTACTS_PER_PUT = 500;
 export const MAX_CHANGES_PER_PAGE = 500;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+export const MAX_ATTACHMENTS_PER_MESSAGE = 100;
 
 /** Request and response header with the key epoch of an attachment. */
 export const EPOCH_HEADER = "x-lintumi-epoch";
@@ -55,8 +56,18 @@ export const deletedRecordSchema = z.object({
 });
 export type DeletedRecord = z.infer<typeof deletedRecordSchema>;
 
+/** What the phone sends: `attachments` stays on the server, for deleting them. */
+export const putMessageSchema = messageInputSchema.extend({
+  /** Ids of its attachments, already uploaded. Phones up to 0.3.0 leave it out. */
+  attachments: z
+    .array(recordIdSchema)
+    .max(MAX_ATTACHMENTS_PER_MESSAGE)
+    .optional(),
+});
+export type PutMessage = z.infer<typeof putMessageSchema>;
+
 export const putMessagesBodySchema = z.object({
-  messages: z.array(messageInputSchema).max(MAX_MESSAGES_PER_PUT),
+  messages: z.array(putMessageSchema).max(MAX_MESSAGES_PER_PUT),
   deleted: z.array(recordIdSchema).max(MAX_MESSAGES_PER_PUT),
 });
 export type PutMessagesBody = z.infer<typeof putMessagesBodySchema>;

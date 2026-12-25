@@ -1,17 +1,24 @@
 import Foundation
 
 extension Inbox {
+    /// The server removes a command after this long, and does not say so.
+    static let commandKept: TimeInterval = 7 * 24 * 3600
+
     /// `readUpTo` and `archivedAt` are by conversation id.
     public static func build(
         messages: some Collection<PlainMessage>, people: [Person], commands: [PlainCommand],
-        readUpTo: [String: Int64] = [:], archivedAt: [String: Int64] = [:], deletedIDs: Set<String> = []
+        readUpTo: [String: Int64] = [:], archivedAt: [String: Int64] = [:], deletedIDs: Set<String> = [],
+        now: Date = Date()
     ) -> Inbox {
+        let commands = commands.map { settled($0, now: now) }
         var inbox = Inbox()
         inbox.people = people.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let names = Dictionary(people.map { ($0.address, $0.name) }, uniquingKeysWith: { first, _ in first })
         let deleting = Deleting(commands)
         let failed = commands.filter { $0.command.state == .failed }
         let failedIDs = Set(failed.map(\.command.id) + failed.compactMap(\.command.messageId))
+        let unknown = commands.filter { $0.command.state == .uncertain || $0.command.state == .expired }
+        let unknownIDs = Set(unknown.map(\.command.id) + unknown.compactMap(\.command.messageId))
 
         var groups: [String: [PlainMessage]] = [:]
         var done = deletedIDs
@@ -30,6 +37,9 @@ extension Inbox {
                 // The failure may come before the phone's record of the text says so.
                 let hasFailed = failedIDs.contains(item.id) || plain.payload.commandId.map(failedIDs.contains) == true
                 if hasFailed, item.delivery == .sending || item.delivery == .sent { item.delivery = .failed(code: nil) }
+                // It did start, as it has a message, but nobody knows how it ended.
+                let isUnknown = unknownIDs.contains(item.id) || plain.payload.commandId.map(unknownIDs.contains) == true
+                if isUnknown, item.delivery == .sending { item.delivery = .uncertain }
                 return item
             }
             let addresses = sorted.last?.payload.addresses ?? []
@@ -49,6 +59,14 @@ extension Inbox {
         }
         inbox.conversations.sort { ($0.last?.date ?? .distantPast, $0.id) > ($1.last?.date ?? .distantPast, $1.id) }
         return inbox
+    }
+
+    /// Nobody will say how a command ended once the server has removed it.
+    private static func settled(_ plain: PlainCommand, now: Date) -> PlainCommand {
+        guard plain.command.state.isActive, plain.command.createdAt < now.addingTimeInterval(-commandKept).milliseconds else { return plain }
+        var plain = plain
+        plain.command.state = plain.command.state == .queued ? .expired : .uncertain
+        return plain
     }
 
     private struct Deleting {

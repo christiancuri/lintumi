@@ -219,7 +219,7 @@ public actor SyncEngine {
     func publish() {
         inbox = Inbox.build(
             messages: messages.values, people: Array(people.values), commands: commands.values.sorted { $0.command.createdAt < $1.command.createdAt },
-            readUpTo: states.mapValues(\.readUpTo), archivedAt: states.compactMapValues(\.archivedAt), deletedIDs: tombstones
+            readUpTo: states.mapValues(\.readUpTo), archivedAt: states.compactMapValues(\.archivedAt), deletedIDs: tombstones, now: now()
         )
         emit.yield(.inbox(inbox))
     }

@@ -20,6 +20,9 @@ import { PushService } from "../push/push.service.ts";
 /** The sender's clock may run a little ahead of ours. */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
+/** A finished command is of no use after this, and an open one expired long ago. */
+const KEPT_MS = 7 * 24 * 60 * 60 * 1000;
+
 const CANCELLED = "cancelled";
 
 export function toCommand(doc: CommandDoc): Command {
@@ -86,7 +89,9 @@ export async function create(
   const { doc, created } = result;
   if (created) EventsService.changed(userId, doc.seq);
   // Also on a repeat: the first wake-up may be what got lost.
-  if (doc.state === "queued") void PushService.wakePhone(userId);
+  if (doc.state === "queued") {
+    void PushService.wakePhone(userId, doc.type === "send" ? "now" : "soon");
+  }
   return { command: toCommand(doc), created };
 }
 
@@ -126,13 +131,14 @@ async function step(
   userId: string,
   id: string,
   next: (doc: CommandDoc) => Parameters<typeof move>[2] | "keep" | "refuse",
+  unknown: "command_not_found" | "not_found" = "command_not_found",
 ): Promise<Command> {
   const result = await Db.accountTransaction(userId, async (tx) => {
     let doc = await Db.data().commands.findOne(
       { _id: Db.recordKey(userId, id) },
       { session: tx.session },
     );
-    if (!doc) throw new ApiError(404, "command_not_found");
+    if (!doc) throw new ApiError(404, unknown);
     const before = doc.seq;
     if (doc.state === "queued" && doc.expiresAt <= Date.now()) {
       doc = await move(tx, doc, { state: "expired" });
@@ -152,15 +158,22 @@ export async function setState(
   id: string,
   { state, errorCode, messageId }: CommandStateBody,
 ): Promise<Command> {
-  return step(userId, id, (doc) => {
-    if (doc.state === state) return "keep";
-    if (!canMoveCommand(doc.type, doc.state, state)) return "refuse";
-    return {
-      state,
-      errorCode: errorCode ?? doc.errorCode,
-      messageId: messageId ?? doc.messageId,
-    };
-  });
+  return step(
+    userId,
+    id,
+    (doc) => {
+      if (doc.state === state) return "keep";
+      if (!canMoveCommand(doc.type, doc.state, state)) return "refuse";
+      return {
+        state,
+        errorCode: errorCode ?? doc.errorCode,
+        messageId: messageId ?? doc.messageId,
+      };
+    },
+    // A late report on a removed command. Phones up to 0.3.0 only let go of it
+    // on this code; on any other they stop syncing.
+    "not_found",
+  );
 }
 
 export async function cancel(userId: string, id: string): Promise<Command> {
@@ -184,6 +197,17 @@ export async function expireDue(): Promise<number> {
     await step(userId, id, () => "keep");
   }
   return due.length;
+}
+
+/**
+ * Removes commands a week after they were made, whatever their state. Takes
+ * no seq: clients keep what they have read, and no other change is affected.
+ */
+export async function removeOld(): Promise<number> {
+  const { deletedCount } = await Db.data().commands.deleteMany({
+    createdAt: { $lte: Date.now() - KEPT_MS },
+  });
+  return deletedCount;
 }
 
 export * as CommandsService from "./commands.service.ts";

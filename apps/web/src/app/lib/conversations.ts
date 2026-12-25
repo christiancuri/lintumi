@@ -15,6 +15,8 @@ import type { ClientState } from "./store.ts";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Long enough for the phone to report what a command did. */
 const SETTLED_MS = 60 * 60 * 1000;
+/** The server removes a command after this long, and does not say so. */
+const COMMAND_KEPT_MS = 7 * DAY_MS;
 
 /** How an outgoing text stands. "sent" always comes from the phone. */
 export type TextStatus =
@@ -92,6 +94,20 @@ const isOver = (command: PhoneCommand) =>
   command.state === "expired" ||
   command.state === "uncertain";
 
+/** Nobody will say how a command ended once the server has removed it. */
+function settled(command: PhoneCommand, now: number): PhoneCommand {
+  if (now - command.createdAt <= COMMAND_KEPT_MS) return command;
+  switch (command.state) {
+    case "waiting":
+    case "queued":
+      return { ...command, state: "expired" };
+    case "accepted":
+      return { ...command, state: "uncertain" };
+    default:
+      return command;
+  }
+}
+
 function messageStatus(
   text: TextMessage,
   command: PhoneCommand | undefined,
@@ -100,9 +116,11 @@ function messageStatus(
     case "received":
       return null;
     case "pending":
-      // The phone gave up on it without knowing how it ended.
-      return command?.state === "uncertain" || command?.state === "failed"
-        ? command.state
+      if (command?.state === "failed") return "failed";
+      // The phone gave up on it without knowing how it ended. Expired: it did
+      // start, as it has a message, but the command was removed before we knew.
+      return command?.state === "uncertain" || command?.state === "expired"
+        ? "uncertain"
         : "sending";
     default:
       return text.status;
@@ -162,7 +180,7 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
   // The server's word on a command wins over the outbox.
   const commands = [
     ...new Map([...source.outbox, ...source.commands]).values(),
-  ];
+  ].map((command) => settled(command, now));
   const requests = readRequests(commands, now);
   learnCountry(new Set([...texts.values()].flatMap((text) => text.addresses)));
 

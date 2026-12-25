@@ -233,7 +233,7 @@ async function purge(userId: string): Promise<void> {
   await c.users.deleteOne({ _id: userId });
 }
 
-/** At start: completes deletions that a stop interrupted. */
+/** Completes deletions that a stop or an error interrupted. */
 export async function finishDeletions(): Promise<void> {
   const users = await Db.data().users.find({ deleting: true }).toArray();
   for (const user of users) await purge(user._id);

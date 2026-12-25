@@ -35,15 +35,15 @@ It needs Docker with Compose, and SSH access with a key.
 
 2. Copy `api.env.example` there as `api.env` and fill it in:
 
-   | Setting                    | Notes                                                                           |
-   | -------------------------- | ------------------------------------------------------------------------------- |
-   | `MONGODB_URI`              | A replica set (one member is enough), because the API uses transactions         |
-   | `JWT_SECRET`               | `openssl rand -hex 32`. Changing it signs everyone out                          |
-   | `ARGON2_PEPPER`            | `openssl rand -hex 32`. Changing or losing it makes every password useless      |
-   | `CORS_ORIGIN`              | The address of the site, such as `https://lintumi.com`                          |
-   | `REGISTRATION_OPEN`        | `false` stops new accounts                                                      |
-   | `GOOGLE_CLIENT_IDS`        | Optional: sign in with Google                                                   |
-   | `FCM_SERVICE_ACCOUNT_PATH` | Optional: push. The path is inside the container, so the file has to be mounted |
+   | Setting                    | Notes                                                                                                                             |
+   | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+   | `MONGODB_URI`              | A replica set (one member is enough), because the API uses transactions                                                           |
+   | `JWT_SECRET`               | `openssl rand -hex 32`. Changing it signs everyone out                                                                            |
+   | `ARGON2_PEPPER`            | `openssl rand -hex 32`. Changing or losing it makes every password useless                                                        |
+   | `CORS_ORIGIN`              | The address of the site, such as `https://lintumi.com`                                                                            |
+   | `REGISTRATION_OPEN`        | `false` stops new accounts                                                                                                        |
+   | `GOOGLE_CLIENT_IDS`        | Optional: sign in with Google                                                                                                     |
+   | `FCM_SERVICE_ACCOUNT_PATH` | Optional: push. Put the file in `keys/firebase.json`, owned by uid 1000 and mode 400, and write `/run/lintumi/firebase.json` here |
 
    All settings are explained in [`apps/api/.env.example`](../apps/api/.env.example).
 

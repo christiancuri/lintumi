@@ -135,6 +135,40 @@ describe("buildInbox", () => {
     ]);
   });
 
+  it("does not wait for a command the server has removed", () => {
+    const week = 7 * 24 * 60 * 60 * 1000;
+    const status = (state: PhoneCommand["state"], age: number) =>
+      statuses(
+        inbox([], [command("q", state, {}, { createdAt: NOW - age })]),
+      )[0]?.[1];
+    expect(status("queued", week)).toBe("queued");
+    expect(status("accepted", week)).toBe("sending");
+    expect(status("waiting", week + 1)).toBe("expired");
+    expect(status("queued", week + 1)).toBe("expired");
+    expect(status("accepted", week + 1)).toBe("uncertain");
+    expect(status("failed", week + 1)).toBe("failed");
+
+    const pending = text("m", {
+      direction: "out",
+      status: "pending",
+      commandId: "q",
+    });
+    const old = { createdAt: NOW - week - 1 };
+    for (const state of ["queued", "accepted"] as const) {
+      const built = inbox([pending], [command("q", state, {}, old)]);
+      expect(statuses(built)).toEqual([["m", "uncertain"]]);
+    }
+
+    const remove = command(
+      "d",
+      "queued",
+      { type: "delete", payload: { conversationId: "marina" } },
+      old,
+    );
+    const before = text("a", { at: old.createdAt - 1 });
+    expect(statuses(inbox([before], [remove]))).toEqual([["a", null]]);
+  });
+
   it("shows a text that failed without a reason, before and after its message", () => {
     const failed = command("q", "failed");
     expect(statuses(inbox([], [failed]))).toEqual([["q", "failed"]]);

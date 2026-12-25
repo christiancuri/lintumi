@@ -19,6 +19,9 @@ services:
     restart: unless-stopped
     logging: *logging
     stop_grace_period: 30s
+    volumes:
+      # firebase.json, for push: FCM_SERVICE_ACCOUNT_PATH=/run/lintumi/firebase.json. Owned by uid 1000, mode 400.
+      - ./keys:/run/lintumi:ro
 
   web:
     image: lintumi-web:${WEB_TAG:?run deploy.sh}

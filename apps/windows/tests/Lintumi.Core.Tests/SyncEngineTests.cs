@@ -364,7 +364,7 @@ public sealed class SyncEngineTests : IDisposable
     {
         var body = JsonNode.Parse(request.Body!)!.AsObject();
         body["state"] = "queued";
-        body["createdAt"] = 5;
+        body["createdAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         body["deviceId"] = "device";
         body["seq"] = 7;
         body["errorCode"] = null;

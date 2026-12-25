@@ -13,6 +13,7 @@ import type {
 import { Db } from "../../infra/db.ts";
 import type { SyncedDoc } from "../../infra/db.ts";
 import { ApiError } from "../../infra/http.ts";
+import { AttachmentsService } from "../attachments/attachments.service.ts";
 import { CommandsService } from "../commands/commands.service.ts";
 import { EventsService } from "../events/events.service.ts";
 import { writeRecords } from "./records.ts";
@@ -25,13 +26,14 @@ function announce(userId: string, { seq, changed }: WriteResult): number {
 
 export async function putMessages(
   userId: string,
-  { messages, deleted }: PutMessagesBody,
+  body: PutMessagesBody,
 ): Promise<number> {
   const result = await writeRecords(
     Db.data().messages,
     userId,
-    messages.map(({ id, ...fields }) => ({ id, fields })),
-    deleted,
+    body.messages.map(({ id, attachments: _, ...fields }) => ({ id, fields })),
+    body.deleted,
+    (session) => AttachmentsService.followMessages(userId, body, session),
   );
   return announce(userId, result);
 }

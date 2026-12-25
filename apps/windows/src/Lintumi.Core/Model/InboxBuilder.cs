@@ -7,6 +7,9 @@ public sealed partial record Inbox
 {
     private const CompareOptions NameOrder = CompareOptions.IgnoreCase | CompareOptions.NumericOrdering;
 
+    /// <summary>The server removes a command after this long, and does not say so.</summary>
+    private static readonly TimeSpan CommandKept = TimeSpan.FromDays(7);
+
     /// <summary><paramref name="readUpTo"/> and <paramref name="archivedAt"/> are by conversation id.</summary>
     /// <param name="commands">Oldest first.</param>
     public static Inbox Build(
@@ -15,17 +18,28 @@ public sealed partial record Inbox
         IReadOnlyList<PlainCommand> commands,
         IReadOnlyDictionary<string, long>? readUpTo = null,
         IReadOnlyDictionary<string, long>? archivedAt = null,
-        IEnumerable<string>? deletedIds = null)
+        IEnumerable<string>? deletedIds = null,
+        DateTimeOffset? now = null)
     {
+        var removedBefore = ((now ?? DateTimeOffset.UtcNow) - CommandKept).ToUnixTimeMilliseconds();
         var sortedPeople = people.OrderBy(person => person.Name, Comparer<string>.Create(CompareNames))
             .ThenBy(person => person.Address, StringComparer.Ordinal).ToValueList();
-        var builder = new Builder(sortedPeople, commands, deletedIds ?? []);
+        var builder = new Builder(sortedPeople, [.. commands.Select(plain => Settled(plain, removedBefore))], deletedIds ?? []);
         builder.AddMessages(messages, readUpTo);
         builder.AddCommands();
         return new Inbox { Conversations = builder.Finish(archivedAt), People = sortedPeople, HasTwoSims = builder.HasTwoSims };
     }
 
     private static int CompareNames(string? a, string? b) => CultureInfo.CurrentCulture.CompareInfo.Compare(a, b, NameOrder);
+
+    /// <summary>Nobody will say how a command ended once the server has removed it.</summary>
+    private static PlainCommand Settled(PlainCommand plain, long removedBefore) =>
+        plain.Command.State.IsActive() && plain.Command.CreatedAt < removedBefore
+            ? plain with
+            {
+                Command = plain.Command with { State = plain.Command.State == CommandState.Queued ? CommandState.Expired : CommandState.Uncertain },
+            }
+            : plain;
 
     private sealed record Draft(string Id, ValueList<string> Addresses, List<ChatItem> Items, bool IsDeleting = false);
 
@@ -36,6 +50,7 @@ public sealed partial record Inbox
         private readonly List<Draft> _drafts = [];
         private readonly HashSet<string> _done;
         private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _unknown = new(StringComparer.Ordinal);
         private readonly HashSet<string> _deletingMessages = new(StringComparer.Ordinal);
         private readonly HashSet<string> _deletingConversations = new(StringComparer.Ordinal);
 
@@ -54,6 +69,11 @@ public sealed partial record Inbox
                 {
                     Add(_failed, plain.Command.Id);
                     Add(_failed, plain.Command.MessageId);
+                }
+                else if (plain.Command.State is CommandState.Uncertain or CommandState.Expired)
+                {
+                    Add(_unknown, plain.Command.Id);
+                    Add(_unknown, plain.Command.MessageId);
                 }
                 else if (plain.Command.State.IsActive() && plain.Delete is { } delete)
                 {
@@ -148,6 +168,13 @@ public sealed partial record Inbox
                 && (_failed.Contains(message.Id) || (payload.CommandId is { } command && _failed.Contains(command))))
             {
                 delivery = Delivery.Failed();
+            }
+
+            // It did start, as it has a message, but nobody knows how it ended.
+            if (delivery?.State is DeliveryState.Sending
+                && (_unknown.Contains(message.Id) || (payload.CommandId is { } sent && _unknown.Contains(sent))))
+            {
+                delivery = Delivery.Uncertain;
             }
 
             return new ChatItem

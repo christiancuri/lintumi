@@ -268,7 +268,7 @@ describe("another account", () => {
     const command = await api.sendCommand(web);
     expect(
       errorOf(await setState(other.phone, command.id, { state: "accepted" })),
-    ).toEqual([404, "command_not_found"]);
+    ).toEqual([404, "not_found"]);
     expect(
       errorOf(
         await api.call("POST", `/commands/${command.id}/cancel`, {
@@ -283,6 +283,6 @@ describe("another account", () => {
     expect(twin.deviceId).toBe(other.web.device.id);
     expect(
       errorOf(await setState(other.phone, randomUUID(), { state: "sent" })),
-    ).toEqual([404, "command_not_found"]);
+    ).toEqual([404, "not_found"]);
   });
 });

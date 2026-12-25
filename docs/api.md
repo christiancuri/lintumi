@@ -167,16 +167,16 @@ Contact payload: `{address, name}`.
 - Reading: start with `since=0`, then pass the `seq` of each answer as the next `since`, right away while `hasMore`.
   No change is ever skipped. The `seq` answered by a PUT is not a reading position.
 
-| Method | Path                              | Auth                | Body -> Response                                                                                                            |
-| ------ | --------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| PUT    | `/sync/messages`                  | android             | `{messages: [Message without seq], deleted: [id]}` up to 200 -> `{seq}`; upsert by id; an identical record takes no new seq |
-| PUT    | `/sync/contacts`                  | android             | `{contacts, deleted}` up to 500 -> `{seq}`                                                                                  |
-| POST   | `/sync/reset`                     | android             | `{}` -> 204; starts the account over, see below                                                                             |
-| GET    | `/sync/changes?since=0&limit=500` | yes                 | -> `{messages, contacts, commands, seq, hasMore}` in seq order                                                              |
-| GET    | `/events`                         | yes                 | SSE. `event: change`, data `{seq}`; `event: phone`, data `{online, lastSeenAt}`; comment ping every 20 s                    |
-| POST   | `/attachments/:id`                | android             | `application/octet-stream` ciphertext up to 5 MB -> 201                                                                     |
-| POST   | `/attachments/:id`                | web, macos, windows | the same, for a text being sent                                                                                             |
-| GET    | `/attachments/:id`                | yes                 | -> ciphertext                                                                                                               |
+| Method | Path                              | Auth                | Body -> Response                                                                                                                                     |
+| ------ | --------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUT    | `/sync/messages`                  | android             | `{messages: [Message without seq, with attachments?: [id]], deleted: [id]}` up to 200 -> `{seq}`; upsert by id; an identical record takes no new seq |
+| PUT    | `/sync/contacts`                  | android             | `{contacts, deleted}` up to 500 -> `{seq}`                                                                                                           |
+| POST   | `/sync/reset`                     | android             | `{}` -> 204; starts the account over, see below                                                                                                      |
+| GET    | `/sync/changes?since=0&limit=500` | yes                 | -> `{messages, contacts, commands, seq, hasMore}` in seq order                                                                                       |
+| GET    | `/events`                         | yes                 | SSE. `event: change`, data `{seq}`; `event: phone`, data `{online, lastSeenAt}`; comment ping every 20 s                                             |
+| POST   | `/attachments/:id`                | android             | `application/octet-stream` ciphertext up to 5 MB -> 201                                                                                              |
+| POST   | `/attachments/:id`                | web, macos, windows | the same, for a text being sent                                                                                                                      |
+| GET    | `/attachments/:id`                | yes                 | -> ciphertext                                                                                                                                        |
 
 `/sync/reset` is for a phone that signs in without the account bundle and so makes a new one: it calls it right
 after registering or logging in, before anything else. Everything the old keys sealed is unreadable, so it unlinks
@@ -186,6 +186,17 @@ with a bundle in hand: nothing brings the data back, except the phone sending it
 
 An attachment body is the raw bytes `nonce || ciphertext || tag` with the epoch in header `x-lintumi-epoch`. The 5 MB
 include the nonce and the tag. Uploading an id again replaces it.
+
+The server cannot read which attachment belongs to which message, so the phone says it, to have them deleted together:
+
+- Each message in `PUT /sync/messages` carries `attachments`: the ids in its payload, at most 100, uploaded before the PUT.
+  **Always, also when there are none (`[]`).** It is never sent to readers.
+- When a message is deleted, its attachments are deleted in the same transaction. Reading one answers 404 `attachment_not_found`.
+- What a linked device uploads is for the phone to fetch and send, and is removed 7 days after the upload. The message
+  that comes out of it has the phone's own copy.
+- A phone up to 0.3.0 does not send the field, and its attachments stay until the account is deleted or reset. After the first
+  message with the field, every attachment of the phone that no message claimed is removed 7 days later, unless one claims
+  it before. So the app sends all its messages again once after updating, and the orphans left behind go away.
 
 Events:
 
@@ -226,9 +237,14 @@ A queued command past `expiresAt` can no longer be accepted, even before the ser
 | POST   | `/commands/:id/state`  | android | `{state, errorCode?, messageId?}` -> Command                                                                           |
 | POST   | `/commands/:id/cancel` | yes     | -> Command; only from `queued`, becomes `failed` with `cancelled`                                                      |
 
-A new command publishes `change` and, when push is configured, sends the phone a data-only, high-priority
-FCM message `{type: "wake"}` with no content. The server expires queued commands on its own. `/commands/pending`
+A new command publishes `change` and, when push is configured, sends the phone a data-only
+FCM message `{type: "wake"}` with no content: high priority for `send`, normal for the rest, which can wait. The server expires queued commands on its own. `/commands/pending`
 answers at most 500. Cancelling a cancelled command again answers 200.
+
+Commands are removed 7 days after they were made, whatever their state. No `seq` is taken and `/sync/changes` says
+nothing about it: a client keeps the last state it read. One that was away for longer may never see how a command ended, so
+it must not wait for the end of a command older than 7 days. `/commands/:id/state` for a command that is not there
+answers 404 `not_found` (not `command_not_found`, which phones up to 0.3.0 do not know): the phone stops reporting it.
 
 ## 6. Health
 

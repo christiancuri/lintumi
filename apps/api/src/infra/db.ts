@@ -112,6 +112,10 @@ export interface AttachmentDoc {
   epoch: number;
   data: Binary;
   createdAt: number;
+  /** The message it belongs to and is deleted with, once the phone said so. */
+  messageId?: string;
+  /** Belongs to no message: MongoDB removes it at this time. */
+  expiresAt?: Date;
 }
 
 export interface Collections {
@@ -176,7 +180,9 @@ async function createIndexes(c: Collections): Promise<void> {
     c.commands.createIndex({ userId: 1, seq: 1 }),
     c.commands.createIndex({ userId: 1, state: 1, order: 1 }),
     c.commands.createIndex({ state: 1, expiresAt: 1 }),
-    c.attachments.createIndex({ userId: 1 }),
+    c.commands.createIndex({ createdAt: 1 }),
+    c.attachments.createIndex({ userId: 1, messageId: 1 }),
+    c.attachments.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 }
 

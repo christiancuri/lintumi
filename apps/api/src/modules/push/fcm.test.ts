@@ -27,7 +27,7 @@ function sender(answer: () => Response) {
 describe("FcmSender", () => {
   it("sends a high-priority data message with no content", async () => {
     const { fcm, fetchMock } = sender(() => Response.json({}));
-    expect(await fcm.wake("device-token")).toBe("sent");
+    expect(await fcm.wake("device-token", "now")).toBe("sent");
     const [url, init] = fetchMock.mock.calls[1] ?? [];
     expect(url).toBe(
       "https://fcm.googleapis.com/v1/projects/test-project/messages:send",
@@ -39,15 +39,29 @@ describe("FcmSender", () => {
       message: {
         token: "device-token",
         data: { type: "wake" },
-        android: { priority: "HIGH", collapse_key: "wake", ttl: "86400s" },
+        android: {
+          priority: "HIGH",
+          collapse_key: "wake-now",
+          ttl: "86400s",
+        },
       },
+    });
+  });
+
+  it("does not hurry the phone for what can wait", async () => {
+    const { fcm, fetchMock } = sender(() => Response.json({}));
+    await fcm.wake("device-token", "soon");
+    const body = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(body.message.android).toMatchObject({
+      priority: "NORMAL",
+      collapse_key: "wake-soon",
     });
   });
 
   it("reuses the access token", async () => {
     const { fcm, fetchMock } = sender(() => Response.json({}));
-    await fcm.wake("a");
-    await fcm.wake("b");
+    await fcm.wake("a", "now");
+    await fcm.wake("b", "now");
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -58,8 +72,8 @@ describe("FcmSender", () => {
         { status: 404 },
       ),
     );
-    expect(await dead.fcm.wake("a")).toBe("unregistered");
+    expect(await dead.fcm.wake("a", "now")).toBe("unregistered");
     const down = sender(() => new Response("oops", { status: 503 }));
-    expect(await down.fcm.wake("a")).toBe("failed");
+    expect(await down.fcm.wake("a", "now")).toBe("failed");
   });
 });

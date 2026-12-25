@@ -3,7 +3,7 @@
 What lintumi is: an SMS app for Android that you can also use from a browser,
 a Mac or a Windows PC. The phone sends and receives; every other client works through it.
 
-Updated 2026-12-24. Version 0.2.0.
+Updated 2026-12-25. Version 0.4.0.
 
 ## Status
 
@@ -37,8 +37,8 @@ Updated 2026-12-24. Version 0.2.0.
 
 - [ ] Finish the list above, with the web, Mac and Windows apps linked to a real phone.
 - [ ] Google Play: see [google-play.md](google-play.md). Until then, the APK is on GitHub.
-- [ ] Wake the phone through Firebase Cloud Messaging. The API can already do it;
-      the Android app keeps an event stream open instead.
+- [ ] Measure Firebase wake-ups in Doze and after hours idle. With the screen off they take about 0.2 s, and nothing keeps
+      a connection open any more.
 - [ ] A lawyer reads the privacy policy and the terms.
 
 ## Not planned for v1

@@ -3,6 +3,24 @@
 One section for each version, for all the apps: they always come out together, with the same number. The update window
 of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
 
+## 0.4.0
+
+### All apps
+
+- Two SIMs are easy to tell apart. Each one has its carrier, the last digits of its number and a color, instead of "SIM 1" and "SIM 2". On the phone, under Settings, SIMs, you can give it a name, like "Work", and type a number that the phone does not know.
+- You see which SIM a text came to, and you pick the SIM from a list when you write.
+- A text that could not be sent says which SIM failed, and you can send it with the other one.
+
+### Mac and Windows
+
+- A notification for every new text, not only for codes. You can answer it right there. In Settings you can turn it off, silence it or hide the words.
+
+### Android
+
+- The permanent notification is gone, and so is the battery question: the phone now wakes up only when there is something to do.
+- Before anything leaves the phone, lintumi shows what it sends and asks if you agree. Your computer gets new texts again after you agree.
+- Deleting a text also deletes its pictures from our server.
+
 ## 0.3.0
 
 ### Mac and Windows

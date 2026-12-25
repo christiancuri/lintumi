@@ -24,12 +24,13 @@ Account bundle, created by the phone, known to linked devices only:
 - `convKey` never rotates: record ids stay stable.
 - Encryption key of an epoch: `HKDF-SHA256(ikm = keys[epoch], salt = 32 zero bytes, info = "lintumi/v1/enc", 32 bytes)`.
 - Envelope: `"v1." + epoch + "." + b64u(nonce, 12 random bytes) + "." + b64u(ciphertext || 16-byte tag)`,
-  AES-256-GCM. AAD: UTF-8 of `"lintumi/v1|" + kind + "|" + id`. `kind` is `message`, `contact`,
+  AES-256-GCM. AAD: UTF-8 of `"lintumi/v1|" + kind + "|" + id`. `kind` is `message`, `contact`, `sim`,
   `attachment`, or `command:<type>:<expiresAt>`. `id` is the record's id.
 - Ids made by the phone: `b64u(first 16 bytes of HMAC-SHA256(convKey, text))`, text being
   - conversation: `"conv|" + addresses, normalized, sorted by their UTF-8 bytes, joined with ","`
   - message: `"msg|" + installId + "|" + "sms" or "mms" + "|" + provider row id`
   - contact: `"contact|" + normalized address`
+  - SIM: `"sim|" + installId + "|" + subscription id`
   - Normalized address: E.164 when it parses as a phone number for the SIM's country, else the
     trimmed lower-case text (short codes, alphanumeric senders).
 
@@ -150,17 +151,18 @@ Device public keys are returned to the phone in `GET /devices` as `publicKey`.
 
 ## 4. Sync
 
-Each account has a counter. Every change to a message, contact or command takes the next `seq`.
+Each account has a counter. Every change to a message, contact, SIM or command takes the next `seq`.
 
 Message: `{id, conversationId, direction: "in"|"out", at, read, status: "received"|"pending"|"sent"|"delivered"|"failed", payload, seq}`.
-Contact: `{id, payload, seq}`. A deleted record comes as `{id, deleted: true, seq}` with no payload.
+Contact and SIM: `{id, payload, seq}`. A deleted record comes as `{id, deleted: true, seq}` with no payload.
 
 Message payload, before encryption:
-`{addresses: [string], from: string|null, body, sim: 1|2|null, commandId?: string, attachments?: [{id, mime, name, size}]}`.
+`{addresses: [string], from: string|null, body, sim: 1|2|null, simId?: string|null, commandId?: string, attachments?: [{id, mime, name, size}]}`.
 Contact payload: `{address, name}`.
+SIM payload: `{slot: 1|2|null, label: string|null, carrier: string|null, number: string|null, color}`, see below.
 
 - Record ids: 1 to 64 of `A-Z a-z 0-9 _ -`. An attachment's id is made at random by whoever uploads it.
-- Largest envelope: 64 KB for a message or a command, 8 KB for a contact.
+- Largest envelope: 64 KB for a message or a command, 8 KB for a contact or a SIM.
 - "Identical" includes the ciphertext: encrypting the same text again makes a new change. Keep what was sent, or
   compare before encrypting.
 - An id in both lists ends deleted. Deleting an unknown id does nothing.
@@ -171,8 +173,9 @@ Contact payload: `{address, name}`.
 | ------ | --------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PUT    | `/sync/messages`                  | android             | `{messages: [Message without seq, with attachments?: [id]], deleted: [id]}` up to 200 -> `{seq}`; upsert by id; an identical record takes no new seq |
 | PUT    | `/sync/contacts`                  | android             | `{contacts, deleted}` up to 500 -> `{seq}`                                                                                                           |
+| PUT    | `/sync/sims`                      | android             | `{sims, deleted}` up to 50 -> `{seq}`                                                                                                                |
 | POST   | `/sync/reset`                     | android             | `{}` -> 204; starts the account over, see below                                                                                                      |
-| GET    | `/sync/changes?since=0&limit=500` | yes                 | -> `{messages, contacts, commands, seq, hasMore}` in seq order                                                                                       |
+| GET    | `/sync/changes?since=0&limit=500` | yes                 | -> `{messages, contacts, sims, commands, seq, hasMore}` in seq order                                                                                 |
 | GET    | `/events`                         | yes                 | SSE. `event: change`, data `{seq}`; `event: phone`, data `{online, lastSeenAt}`; comment ping every 20 s                                             |
 | POST   | `/attachments/:id`                | android             | `application/octet-stream` ciphertext up to 5 MB -> 201                                                                                              |
 | POST   | `/attachments/:id`                | web, macos, windows | the same, for a text being sent                                                                                                                      |
@@ -183,6 +186,20 @@ after registering or logging in, before anything else. Everything the old keys s
 every other device and deletes the account's messages, contacts, attachments, commands, pairings and wrapped keys,
 all at once or not at all. The epoch is 1 again, that of a new bundle; `seq` goes on from where it was. Never call it
 with a bundle in hand: nothing brings the data back, except the phone sending it again.
+
+SIMs: one record for each line the phone has seen while lintumi was installed. One that is taken out keeps its record with `slot: null`,
+so that old texts still say where they arrived.
+
+- `label` is the name the user gave it, `carrier` the SIM's carrier or else its network, `number` what the SIM says or what
+  the user typed. Any of them can be null: many SIMs do not know their number.
+- `color` is `blue`, `violet`, `pink`, `green` or `gray`, chosen by the phone and changed by the user; an unknown one is gray.
+  Every client shows a line in its color.
+- The name of a line, the same in every client: `label`, else `carrier`, else `SIM <slot>`, else `SIM`. With a number, add `·` and its
+  last 4 digits. When two lines in the phone would still read the same, add ` · SIM <slot>`.
+- A message says its line in `simId`; `sim` is the slot it was in, for older clients. Without a `simId`, or when its record is not
+  there, show the line that is in slot `sim` now only for texts being sent. Others say `SIM <sim>` only where they always did, as
+  in the code card: the SIM in that slot may have changed since.
+- A linked device sends `simId` and `sim` together. The phone uses `simId`, and answers `failed` with `sim_missing` when that line is not in it.
 
 An attachment body is the raw bytes `nonce || ciphertext || tag` with the epoch in header `x-lintumi-epoch`. The 5 MB
 include the nonce and the tag. Uploading an id again replaces it.
@@ -216,7 +233,7 @@ Command: `{id, type: "send"|"mark_read"|"delete", payload, state, errorCode, mes
 `id` is a lower-case UUID made by the sender. `expiresAt` is at most 24 h ahead (with 5 minutes of tolerance for
 clocks); otherwise 400 `invalid_expiry`. `errorCode`: up to 64 of `a-z 0-9 _`.
 
-Payloads before encryption: `send` `{addresses, body, sim, attachments?}`; `mark_read` `{conversationId, upTo}`;
+Payloads before encryption: `send` `{addresses, body, sim, simId?, attachments?}`; `mark_read` `{conversationId, upTo}`;
 `delete` `{messageIds}` or `{conversationId}`.
 
 States: `queued -> accepted -> sent -> delivered`; or `failed`, `expired`, `uncertain`. Only forward moves; a repeat of the

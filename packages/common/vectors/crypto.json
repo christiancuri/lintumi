@@ -60,6 +60,17 @@
       "envelope": "v1.2.YmNkZWZnaGlqa2xt.HwM6JlmdRlUxtHpeGcsCBOU26vFUgx7JAkgJDGbJo_h-PyF-uevVj1fSRaL5mM65U6FUOohbL8ARo_YzCqeO_FCMnNAzSnR_dh7TSQ"
     },
     {
+      "name": "sim",
+      "epoch": 2,
+      "kind": "sim",
+      "id": "jkgLTctxtstkWkXza7ouEQ",
+      "aad": "lintumi/v1|sim|jkgLTctxtstkWkXza7ouEQ",
+      "nonce": "ZGVmZ2hpamtsbW5v",
+      "plaintext": "{\"slot\":2,\"label\":\"Work\",\"carrier\":\"Example Mobile\",\"number\":\"+15550100009\",\"color\":\"violet\"}",
+      "ciphertextAndTag": "SyJg__DWBcxU91oIrcgm8t8OL-xATRms5HhsTHzy5WAHDjMLD-hCQ_oWQKvkryc3jF1xN8qyFk92iyE_qeV0DjIUR53LnRjbLbD16nMqITVsJtCFY7AlnM9n5oQ5nSZQwzTG1kRRXBkogXtW_g",
+      "envelope": "v1.2.ZGVmZ2hpamtsbW5v.SyJg__DWBcxU91oIrcgm8t8OL-xATRms5HhsTHzy5WAHDjMLD-hCQ_oWQKvkryc3jF1xN8qyFk92iyE_qeV0DjIUR53LnRjbLbD16nMqITVsJtCFY7AlnM9n5oQ5nSZQwzTG1kRRXBkogXtW_g"
+    },
+    {
       "name": "empty text",
       "epoch": 1,
       "kind": "message",
@@ -129,6 +140,14 @@
         "text": "contact|40404",
         "hmac": "r9HJI8QXaetCC9JdCtLuupIyY8uVUNr8O2AAgZWJn-0",
         "id": "r9HJI8QXaetCC9JdCtLuug"
+      },
+      {
+        "kind": "sim",
+        "installId": "2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b",
+        "subscriptionId": "5",
+        "text": "sim|2b1f6c1e-8a43-4d5e-b0f7-9c8d7e6f5a4b|5",
+        "hmac": "jkgLTctxtstkWkXza7ouEQ8wWZhMg1hS3xNvABZ1t4U",
+        "id": "jkgLTctxtstkWkXza7ouEQ"
       }
     ]
   },

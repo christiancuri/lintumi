@@ -4,6 +4,7 @@ import {
   changesQuerySchema,
   putContactsBodySchema,
   putMessagesBodySchema,
+  putSimsBodySchema,
   resetSyncBodySchema,
 } from "@lintumi/common";
 import type { SeqResponse } from "@lintumi/common";
@@ -36,6 +37,14 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
     const { userId } = requireAuth(request);
     return {
       seq: await SyncService.putContacts(userId, body),
+    } satisfies SeqResponse;
+  });
+
+  app.put("/sync/sims", write, async (request) => {
+    const body = parse(putSimsBodySchema, request.body);
+    const { userId } = requireAuth(request);
+    return {
+      seq: await SyncService.putSims(userId, body),
     } satisfies SeqResponse;
   });
 

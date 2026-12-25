@@ -5,6 +5,7 @@ import type {
   CommandState,
   CommandType,
   ContactInput,
+  SimInput,
   DeviceKind,
   LinkedDeviceKind,
   MessageInput,
@@ -85,13 +86,14 @@ interface RecordDoc {
   seq: number;
 }
 
-/** A message or a contact. A deleted one stays, without its fields. */
+/** A message, a contact or a SIM. A deleted one stays, without its fields. */
 export interface SyncedDoc<Fields> extends RecordDoc {
   fields: Fields | null;
 }
 
 export type MessageFields = Omit<MessageInput, "id">;
 export type ContactFields = Omit<ContactInput, "id">;
+export type SimFields = Omit<SimInput, "id">;
 
 export interface CommandDoc extends RecordDoc {
   type: CommandType;
@@ -125,6 +127,7 @@ export interface Collections {
   pairings: Collection<PairingDoc>;
   messages: Collection<SyncedDoc<MessageFields>>;
   contacts: Collection<SyncedDoc<ContactFields>>;
+  sims: Collection<SyncedDoc<SimFields>>;
   commands: Collection<CommandDoc>;
   attachments: Collection<AttachmentDoc>;
 }
@@ -155,6 +158,7 @@ export async function connect(uri: string, dbName: string): Promise<void> {
     pairings: db.collection("pairings"),
     messages: db.collection("messages"),
     contacts: db.collection("contacts"),
+    sims: db.collection("sims"),
     commands: db.collection("commands"),
     attachments: db.collection("attachments"),
   };
@@ -177,6 +181,7 @@ async function createIndexes(c: Collections): Promise<void> {
     c.contacts.createIndex({ userId: 1, id: 1 }),
     c.messages.createIndex({ userId: 1, seq: 1 }),
     c.contacts.createIndex({ userId: 1, seq: 1 }),
+    c.sims.createIndex({ userId: 1, seq: 1 }),
     c.commands.createIndex({ userId: 1, seq: 1 }),
     c.commands.createIndex({ userId: 1, state: 1, order: 1 }),
     c.commands.createIndex({ state: 1, expiresAt: 1 }),

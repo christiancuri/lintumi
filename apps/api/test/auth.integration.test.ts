@@ -11,6 +11,7 @@ import {
   TestApi,
   commandInput,
   errorOf,
+  fakeEnvelope,
   messageInput,
   newAddress,
   phoneInput,
@@ -278,6 +279,10 @@ describe("account deletion", () => {
       as: phone,
       body: { contacts: [], deleted: [] },
     });
+    await api.call("PUT", "/sync/sims", {
+      as: phone,
+      body: { sims: [{ id: "s1", payload: fakeEnvelope() }], deleted: [] },
+    });
     await api.call("POST", "/commands", { as: web, body: commandInput() });
     await api.call("POST", "/attachments/a1", {
       as: phone,
@@ -302,6 +307,7 @@ describe("account deletion", () => {
       c.pairings,
       c.messages,
       c.contacts,
+      c.sims,
       c.commands,
       c.attachments,
     ]) {

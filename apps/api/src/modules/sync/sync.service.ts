@@ -8,6 +8,8 @@ import type {
   Message,
   PutContactsBody,
   PutMessagesBody,
+  PutSimsBody,
+  Sim,
 } from "@lintumi/common";
 
 import { Db } from "../../infra/db.ts";
@@ -46,6 +48,19 @@ export async function putContacts(
     Db.data().contacts,
     userId,
     contacts.map(({ id, ...fields }) => ({ id, fields })),
+    deleted,
+  );
+  return announce(userId, result);
+}
+
+export async function putSims(
+  userId: string,
+  { sims, deleted }: PutSimsBody,
+): Promise<number> {
+  const result = await writeRecords(
+    Db.data().sims,
+    userId,
+    sims.map(({ id, ...fields }) => ({ id, fields })),
     deleted,
   );
   return announce(userId, result);
@@ -92,13 +107,14 @@ export async function changes(
       .limit(limit + 1)
       .toArray();
   const range = { userId, seq: { $gt: since, $lte: until } };
-  const [messages, contacts, commands] = await Promise.all([
+  const [messages, contacts, sims, commands] = await Promise.all([
     read(c.messages, range),
     read(c.contacts, range),
+    read(c.sims, range),
     read(c.commands, range),
   ]);
 
-  const seqs = [...messages, ...contacts, ...commands]
+  const seqs = [...messages, ...contacts, ...sims, ...commands]
     .map((doc) => doc.seq)
     .sort((a, b) => a - b);
   const hasMore = seqs.length > limit;
@@ -111,6 +127,7 @@ export async function changes(
     contacts: contacts
       .filter(inPage)
       .map((doc): Contact | DeletedRecord => toRecord(doc)),
+    sims: sims.filter(inPage).map((doc): Sim | DeletedRecord => toRecord(doc)),
     commands: commands.filter(inPage).map(CommandsService.toCommand),
     seq: last,
     hasMore,

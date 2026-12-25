@@ -44,7 +44,7 @@ const rotate = (as: Session, epoch: number, deviceId: string) =>
     body: { epoch, entries: [{ deviceId, ...fakeWrap() }] },
   });
 
-/** Something of every kind: seq 3, one linked device, epoch 2. */
+/** Something of every kind: seq 4, one linked device, epoch 2. */
 async function filledAccount() {
   const phone = await api.register();
   const web = await api.link(phone);
@@ -55,6 +55,10 @@ async function filledAccount() {
   await api.call("PUT", "/sync/contacts", {
     as: phone,
     body: { contacts: [{ id: "c1", payload: fakeEnvelope() }], deleted: [] },
+  });
+  await api.call("PUT", "/sync/sims", {
+    as: phone,
+    body: { sims: [{ id: "s1", payload: fakeEnvelope() }], deleted: [] },
   });
   const command = await api.sendCommand(web);
   await api.call("POST", "/attachments/a1", {
@@ -72,11 +76,12 @@ async function filledAccount() {
 /** How many documents of each kind the account has. */
 async function stored(userId: string) {
   const c = Db.data();
-  const count = async (name: "messages" | "contacts" | "commands") =>
+  const count = async (name: "messages" | "contacts" | "sims" | "commands") =>
     c[name].countDocuments({ userId });
   return {
     messages: await count("messages"),
     contacts: await count("contacts"),
+    sims: await count("sims"),
     commands: await count("commands"),
     attachments: await c.attachments.countDocuments({ userId }),
     pairings: await c.pairings.countDocuments({ userId }),
@@ -110,6 +115,7 @@ describe("reset", () => {
     expect(await stored(userId)).toEqual({
       messages: 1,
       contacts: 1,
+      sims: 1,
       commands: 1,
       attachments: 1,
       pairings: 1,
@@ -126,6 +132,7 @@ describe("reset", () => {
     expect(await stored(userId)).toEqual({
       messages: 0,
       contacts: 0,
+      sims: 0,
       commands: 0,
       attachments: 0,
       pairings: 0,
@@ -139,6 +146,7 @@ describe("reset", () => {
     expect(await changes(phone)).toMatchObject({
       messages: [],
       contacts: [],
+      sims: [],
       commands: [],
       seq: command.seq,
     });

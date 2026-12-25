@@ -33,6 +33,14 @@ export function contactIdText(address: string): string {
   return `contact|${address}`;
 }
 
+/** `subscriptionId` is Android's number for the line, never reused on a phone. */
+export function simIdText(
+  installId: string,
+  subscriptionId: number | string,
+): string {
+  return `sim|${installId}|${subscriptionId}`;
+}
+
 export async function recordId(convKey: string, text: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",

@@ -193,6 +193,25 @@ const vectors = {
         sim: null,
       }),
     ),
+    envelopeVector(
+      "sim",
+      2,
+      filled(100, 12),
+      "sim",
+      b64u(
+        createHmac("sha256", convKey)
+          .update(`sim|${installId}|5`)
+          .digest()
+          .subarray(0, 16),
+      ),
+      JSON.stringify({
+        slot: 2,
+        label: "Work",
+        carrier: "Example Mobile",
+        number: "+15550100009",
+        color: "violet",
+      }),
+    ),
     envelopeVector("empty text", 1, filled(99, 12), "message", "empty", ""),
   ],
   attachments: [
@@ -245,6 +264,7 @@ const vectors = {
         `msg|${installId}|mms|42`,
       ),
       idVector("contact", { address: "40404" }, "contact|40404"),
+      idVector("sim", { installId, subscriptionId: "5" }, `sim|${installId}|5`),
     ],
   },
   pairing: {

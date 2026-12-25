@@ -23,6 +23,7 @@ export async function reset(userId: string): Promise<void> {
     await c.pairings.deleteMany({ userId }, { session });
     await c.messages.deleteMany({ userId }, { session });
     await c.contacts.deleteMany({ userId }, { session });
+    await c.sims.deleteMany({ userId }, { session });
     await c.commands.deleteMany({ userId }, { session });
     await c.attachments.deleteMany({ userId }, { session });
     await c.users.updateOne(

@@ -5,6 +5,7 @@ import {
   buildPairingLink,
   conversationIdText,
   contactIdText,
+  simIdText,
   accountBundleSchema,
   envelopeAad,
   fromBase64url,
@@ -61,6 +62,8 @@ function idText(testCase: (typeof vectors.ids.cases)[number]): string {
         testCase.provider === "mms" ? "mms" : "sms",
         testCase.rowId ?? "",
       );
+    case "sim":
+      return simIdText(testCase.installId ?? "", testCase.subscriptionId ?? "");
     default:
       return contactIdText(testCase.address ?? "");
   }

@@ -10,6 +10,7 @@ import {
 
 export const MAX_MESSAGES_PER_PUT = 200;
 export const MAX_CONTACTS_PER_PUT = 500;
+export const MAX_SIMS_PER_PUT = 50;
 export const MAX_CHANGES_PER_PAGE = 500;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 100;
@@ -49,6 +50,16 @@ export type ContactInput = z.infer<typeof contactInputSchema>;
 export const contactSchema = contactInputSchema.extend({ seq: seqSchema });
 export type Contact = z.infer<typeof contactSchema>;
 
+/** A line of the phone. Its fields are inside the envelope. */
+export const simInputSchema = z.object({
+  id: recordIdSchema,
+  payload: envelopeSchema.max(8 * 1024),
+});
+export type SimInput = z.infer<typeof simInputSchema>;
+
+export const simSchema = simInputSchema.extend({ seq: seqSchema });
+export type Sim = z.infer<typeof simSchema>;
+
 export const deletedRecordSchema = z.object({
   id: recordIdSchema,
   deleted: z.literal(true),
@@ -78,6 +89,12 @@ export const putContactsBodySchema = z.object({
 });
 export type PutContactsBody = z.infer<typeof putContactsBodySchema>;
 
+export const putSimsBodySchema = z.object({
+  sims: z.array(simInputSchema).max(MAX_SIMS_PER_PUT),
+  deleted: z.array(recordIdSchema).max(MAX_SIMS_PER_PUT),
+});
+export type PutSimsBody = z.infer<typeof putSimsBodySchema>;
+
 /** Nothing to say yet; an object, so that fields can come later. */
 export const resetSyncBodySchema = z.object({});
 export type ResetSyncBody = z.infer<typeof resetSyncBodySchema>;
@@ -97,6 +114,8 @@ export type ChangesQuery = z.infer<typeof changesQuerySchema>;
 export const changesResponseSchema = z.object({
   messages: z.array(z.union([deletedRecordSchema, messageSchema])),
   contacts: z.array(z.union([deletedRecordSchema, contactSchema])),
+  /** Servers up to 0.3.0 leave it out. */
+  sims: z.array(z.union([deletedRecordSchema, simSchema])).default([]),
   commands: z.array(commandSchema),
   /** The `since` of the next call. */
   seq: seqSchema,

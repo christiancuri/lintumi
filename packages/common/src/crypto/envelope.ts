@@ -18,6 +18,7 @@ import type { Bytes } from "./primitives.ts";
 export type EnvelopeKind =
   | "message"
   | "contact"
+  | "sim"
   | "attachment"
   | `command:${CommandType}:${number}`;
 

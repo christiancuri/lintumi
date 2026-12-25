@@ -225,6 +225,7 @@ async function purge(userId: string): Promise<void> {
     c.pairings,
     c.messages,
     c.contacts,
+    c.sims,
     c.commands,
     c.attachments,
   ];

@@ -47,7 +47,9 @@ async function changes(
 }
 
 const allSeqs = (page: ChangesResponse) =>
-  [...page.messages, ...page.contacts, ...page.commands].map(({ seq }) => seq);
+  [...page.messages, ...page.contacts, ...page.sims, ...page.commands].map(
+    ({ seq }) => seq,
+  );
 
 describe("writing", () => {
   it("numbers each change, and nothing that stayed the same", async () => {
@@ -105,7 +107,7 @@ describe("writing", () => {
 });
 
 describe("reading", () => {
-  it("pages through messages, contacts and commands in one order", async () => {
+  it("pages through every kind of record in one order", async () => {
     const phone = await api.register();
     const web = await api.link(phone);
     for (let i = 0; i < 4; i++) {
@@ -114,6 +116,13 @@ describe("reading", () => {
         as: phone,
         body: {
           contacts: [{ id: `c${i}`, payload: fakeEnvelope() }],
+          deleted: [],
+        },
+      });
+      await api.call("PUT", "/sync/sims", {
+        as: phone,
+        body: {
+          sims: [{ id: `s${i}`, payload: fakeEnvelope() }],
           deleted: [],
         },
       });
@@ -131,10 +140,10 @@ describe("reading", () => {
       since = page.seq;
       if (!page.hasMore) break;
     }
-    expect(seen).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+    expect(seen).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(await changes(web, since)).toMatchObject({
       messages: [],
-      seq: 16,
+      seq: 20,
       hasMore: false,
     });
   });

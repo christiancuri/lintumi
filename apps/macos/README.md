@@ -28,6 +28,7 @@ Put your Apple team id in `.team-id` (ignored by git) or in `$TEAM_ID`. Without 
 - The session and the keys stay in the Keychain. Texts stay on disk as the server sends them, encrypted. Times, ids and read marks are not.
 - Only one copy runs at a time: two would use the same refresh token, and the server would end the session.
 - A text is shown as sent only after the phone says so.
+- Codes and links show the card. Other texts are notifications of macOS, which stay on this Mac; the demo never shows them.
 - Archive exists only on this Mac.
 
 ## Release

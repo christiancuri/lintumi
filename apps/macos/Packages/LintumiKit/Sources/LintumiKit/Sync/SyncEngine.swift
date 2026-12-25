@@ -20,6 +20,7 @@ public actor SyncEngine {
     // Decrypted, in memory only.
     var messages: [String: PlainMessage] = [:]
     var people: [String: Person] = [:]
+    var sims: [String: SIMPayload] = [:]
     var commands: [String: PlainCommand] = [:]
     var states: [String: RecordStore.LocalState] = [:]
     var tombstones: Set<String> = []
@@ -103,6 +104,7 @@ public actor SyncEngine {
         isWiped = true
         messages = [:]
         people = [:]
+        sims = [:]
         commands = [:]
         do { try await api.forget() } catch {
             Self.log.error("could not remove the account: \(String(describing: type(of: error)), privacy: .public)")
@@ -142,9 +144,9 @@ public actor SyncEngine {
     // MARK: - Reading
 
     func pull() async throws {
-        let isHistory = try !store.hasHistory
+        let historyEnd = try store.historyEnd
         var askedForKeys = false
-        var fresh: [String] = []
+        var fresh: [String] = [], missed: [String] = []
         var hasMore = true
         while hasMore {
             let since = try store.seq
@@ -156,28 +158,40 @@ public actor SyncEngine {
                 askedForKeys = true
                 try await fetchKeys()
             }
-            fresh += try apply(page, isHistory: isHistory)
+            let new = try apply(page, historyEnd: historyEnd)
+            fresh += new.fresh
+            missed += new.missed
             hasMore = page.hasMore
             if hasMore { publish() }
         }
-        if isHistory { try store.setHasHistory() }
+        if historyEnd == nil { try store.setHistoryEnd(now()) }
         publish()
         for id in fresh {
-            guard let item = messages[id].flatMap({ plain in inbox.conversation(plain.message.conversationId)?.items.first { $0.id == id } }),
-                  let conversation = inbox.conversation(item.conversationID) else { continue }
+            guard let item = item(id), let conversation = inbox.conversation(item.conversationID) else { continue }
             let sender = item.from.flatMap { conversation.isGroup ? inbox.name(of: $0) ?? Addresses.format($0) : nil }
             emit.yield(.arrived(item, sender: sender ?? conversation.title))
         }
+        let unread = missed.compactMap(item).filter(\.isUnread)
+        if !unread.isEmpty { emit.yield(.missed(unread)) }
     }
 
-    /// Stores a page, all or nothing with its reading position. Returns the texts worth a pop-up.
-    private func apply(_ page: Changes, isHistory: Bool) throws -> [String] {
+    private func item(_ id: String) -> ChatItem? {
+        messages[id].flatMap { plain in inbox.conversation(plain.message.conversationId)?.items.first { $0.id == id } }
+    }
+
+    /// Stores a page, all or nothing with its reading position. Returns the texts that just came in and the older ones that are news.
+    private func apply(_ page: Changes, historyEnd: Int64?) throws -> (fresh: [String], missed: [String]) {
         try save(page)
-        var fresh: [String] = []
+        var fresh: [String] = [], missed: [String] = []
         for change in page.messages.values {
             switch change {
             case let .upsert(message):
-                if PopupRule.isFresh(message, isKnown: messages[message.id] != nil, isHistory: isHistory, now: now()) { fresh.append(message.id) }
+                let isKnown = messages[message.id] != nil
+                if PopupRule.isFresh(message, isKnown: isKnown, isHistory: historyEnd == nil, now: now()) {
+                    fresh.append(message.id)
+                } else if NewTextRule.isMissed(message, isKnown: isKnown, historyEnd: historyEnd) {
+                    missed.append(message.id)
+                }
                 messages[message.id] = plain(message)
                 tombstones.remove(message.id)
             case let .deleted(id):
@@ -193,8 +207,14 @@ public actor SyncEngine {
             case let .deleted(id): people[id] = nil
             }
         }
+        for change in page.sims?.values ?? [] {
+            switch change {
+            case let .upsert(sim): sims[sim.id] = plain(sim)
+            case let .deleted(id): sims[id] = nil
+            }
+        }
         for command in page.commands.values { try reloadCommand(command.id) }
-        return fresh
+        return (fresh, missed)
     }
 
     private func save(_ page: Changes) throws {
@@ -211,6 +231,12 @@ public actor SyncEngine {
                 case let .deleted(id): try store.deleteContact(id)
                 }
             }
+            for change in page.sims?.values ?? [] {
+                switch change {
+                case let .upsert(sim): try store.put(sim)
+                case let .deleted(id): try store.deleteSIM(id)
+                }
+            }
             for command in page.commands.values { try store.put(command, isLocal: false) }
             try store.setSeq(page.seq)
         }
@@ -219,7 +245,7 @@ public actor SyncEngine {
     func publish() {
         inbox = Inbox.build(
             messages: messages.values, people: Array(people.values), commands: commands.values.sorted { $0.command.createdAt < $1.command.createdAt },
-            readUpTo: states.mapValues(\.readUpTo), archivedAt: states.compactMapValues(\.archivedAt), deletedIDs: tombstones, now: now()
+            sims: sims, readUpTo: states.mapValues(\.readUpTo), archivedAt: states.compactMapValues(\.archivedAt), deletedIDs: tombstones, now: now()
         )
         emit.yield(.inbox(inbox))
     }
@@ -230,6 +256,7 @@ public actor SyncEngine {
     private func reload() throws {
         messages = try Dictionary(uniqueKeysWithValues: store.messages().compactMap { message in plain(message).map { (message.id, $0) } })
         people = try Dictionary(uniqueKeysWithValues: store.contacts().compactMap { contact in person(contact).map { (contact.id, $0) } })
+        sims = try Dictionary(uniqueKeysWithValues: store.sims().compactMap { sim in plain(sim).map { (sim.id, $0) } })
         commands = try Dictionary(uniqueKeysWithValues: store.commands().compactMap { stored in plain(stored).map { (stored.command.id, $0) } })
         states = try store.localStates()
         tombstones = try store.tombstones()
@@ -249,6 +276,8 @@ public actor SyncEngine {
     private func person(_ contact: Contact) -> Person? {
         decode(ContactPayload.self, contact.payload, .contact, contact.id).map { Person(name: $0.name, address: $0.address) }
     }
+
+    private func plain(_ sim: SIMRecord) -> SIMPayload? { decode(SIMPayload.self, sim.payload, .sim, sim.id) }
 
     private func plain(_ stored: RecordStore.StoredCommand) -> PlainCommand? {
         guard !stored.isDismissed else { return nil }
@@ -276,6 +305,7 @@ public actor SyncEngine {
         var envelopes = page.commands.values.map(\.payload)
         for case let .upsert(message) in page.messages.values { envelopes.append(message.payload) }
         for case let .upsert(contact) in page.contacts.values { envelopes.append(contact.payload) }
+        for case let .upsert(sim) in page.sims?.values ?? [] { envelopes.append(sim.payload) }
         return envelopes.contains { envelope in
             let parts = envelope.split(separator: ".")
             return parts.count == 4 && ring.bundle.keys[String(parts[1])] == nil

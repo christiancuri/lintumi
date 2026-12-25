@@ -98,7 +98,7 @@ extension SyncEngine {
         let only = try page([message("a", secret, account: account, seq: 1)], seq: 1)
         await server.on("GET sync/changes") { _ in (200, only) }
         try await engine.pull()
-        _ = try await engine.send(to: ["+15550100001"], body: secret, sim: 1)
+        _ = try await engine.send(to: ["+15550100001"], body: secret, sim: SIMChoice(slot: 1))
         #expect(await engine.inbox.conversations.count == 2)
         for name in try FileManager.default.contentsOfDirectory(atPath: directory.path()) {
             let data = try Data(contentsOf: directory.appending(path: name))
@@ -109,6 +109,117 @@ extension SyncEngine {
         let run = Task { await again.run() }
         for await event in again.events { if case let .inbox(inbox) = event { #expect(inbox.conversations.count == 2); break } }
         run.cancel()
+    }
+
+    private func sim(_ id: String, _ json: String, account: Account, seq: Int) throws -> String {
+        let envelope = try KeyRing(account.bundle).seal(Data(json.utf8), kind: .sim, id: id)
+        return "{\"id\":\"\(id)\",\"payload\":\"\(envelope)\",\"seq\":\(seq)}"
+    }
+
+    @Test func theLinesOfThePhoneAreKept() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)")
+        defer { try? RecordStore.remove(directory: directory) }
+        let server = FakeServer(), account = try Account.test(), engine = try await engine(server, directory: directory, account: account)
+        let work = try sim("s1", #"{"slot":1,"label":"Work","carrier":null,"number":"+15550100009","color":"violet"}"#, account: account, seq: 1)
+        let odd = try sim("s2", #"{"slot":2,"label":null,"carrier":"Example","number":null,"color":"plaid"}"#, account: account, seq: 2)
+        let first = "{\"messages\":[],\"contacts\":[],\"sims\":[\(work),\(odd)],\"commands\":[],\"seq\":2,\"hasMore\":false}"
+        await server.on("GET sync/changes") { _ in (200, first) }
+        try await engine.pull()
+        #expect(await engine.inbox.lines.map(\.name) == ["Work · 0009", "Example"])
+        #expect(await engine.inbox.lines.map(\.color) == [.violet, .gray])
+
+        let id = try await engine.send(to: ["40404"], body: "Yes", sim: SIMChoice(id: "s2", slot: 2))
+        guard case let .send(payload) = await engine.commands[id]?.content else { return #expect(Bool(false), "not a text") }
+        #expect(payload.sim == 2 && payload.simId == "s2")
+
+        let deleted = "{\"messages\":[],\"contacts\":[],\"sims\":[{\"id\":\"s2\",\"deleted\":true,\"seq\":3}],\"commands\":[],\"seq\":3,\"hasMore\":false}"
+        await server.on("GET sync/changes") { _ in (200, deleted) }
+        try await engine.pull()
+        #expect(await engine.inbox.lines.map(\.id) == ["s1"])
+        #expect(try RecordStore(directory: directory, deviceID: account.deviceID).sims().map(\.id) == ["s1"])
+        // A server up to 0.3.0 does not send the field.
+        let without = page([], seq: 4)
+        await server.on("GET sync/changes") { _ in (200, without) }
+        try await engine.pull()
+        #expect(await engine.inbox.lines.count == 1)
+    }
+
+    @Test func anUpdateFrom030ReadsAgainAndLosesNothing() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)")
+        defer { try? RecordStore.remove(directory: directory) }
+        let old = try RecordStore(directory: directory, deviceID: "device")
+        try old.put(Message(id: "a", conversationId: "c", direction: .incoming, at: 5000, read: false, status: .received, payload: "x", seq: 9))
+        try old.put(RecordStore.LocalState(readUpTo: 7, archivedAt: 8), conversation: "c")
+        try old.setSeq(9)
+        let file = try SQLite(path: directory.appending(path: "records.sqlite").path())
+        try file.script("DROP TABLE sims; INSERT INTO meta VALUES ('history', 1)")
+
+        let new = try RecordStore(directory: directory, deviceID: "device")
+        #expect(try new.seq == 0 && new.historyEnd == 5000 && new.sims().isEmpty)
+        #expect(try new.messages().map(\.id) == ["a"])
+        #expect(try new.localStates() == ["c": RecordStore.LocalState(readUpTo: 7, archivedAt: 8)])
+        try new.setSeq(12)
+        #expect(try RecordStore(directory: directory, deviceID: "device").seq == 12)
+    }
+
+    /// What was on the screen stays there while it reads, and a text on its way is not lost.
+    @Test func readingAgainAfterAnUpdateIsQuiet() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "lintumi-tests-\(UUID().uuidString)")
+        defer { try? RecordStore.remove(directory: directory) }
+        let server = FakeServer(), account = try Account.test(), old = try await engine(server, directory: directory, account: account)
+        let texts = try (1...3).map { try message("m\($0)", "Hi", account: account, seq: $0) }
+        let all = page(texts, seq: 3), one = page([texts[0]], seq: 1, more: true), rest = page(Array(texts[1...]), seq: 3)
+        await server.on("GET sync/changes") { _ in (200, all) }
+        try await old.pull()
+        await old.holdPosting()
+        let sent = try await old.send(to: ["40404"], body: "On my way", sim: nil)
+        try SQLite(path: directory.appending(path: "records.sqlite").path()).script("DROP TABLE sims")
+
+        await server.on("GET sync/changes") { request in (200, request.url?.query()?.contains("since=0") == true ? one : rest) }
+        let new = try await engine(server, directory: directory, account: account)
+        let run = Task { await new.run() }
+        var seen: [[String]] = [], isQuiet = true
+        for await event in new.events {
+            switch event {
+            case let .inbox(inbox): seen.append(inbox.conversations.flatMap(\.items).map(\.id).sorted())
+            case .arrived, .missed: isQuiet = false
+            default: break
+            }
+            // The second one ends after everything the first one had to say.
+            if case .connected = event { for _ in 1...2 { try await new.pull() } }
+            if seen.count == 4 { break }
+        }
+        run.cancel()
+        #expect(isQuiet && seen.count == 4)
+        #expect(seen.allSatisfy { $0 == ["m1", "m2", "m3", sent].sorted() })
+        #expect(try RecordStore(directory: directory, deviceID: account.deviceID).seq == 3)
+    }
+
+    @Test func oldTextsAreOneSummaryAndHistoryIsNone() async throws {
+        let server = FakeServer(), account = try Account.test(), start = Date(milliseconds: 1_800_000_000_000)
+        await server.on("GET devices") { _ in (200, "{\"devices\":[],\"epoch\":1}") }
+        let api = APIClient(server: url, transport: server, store: MemoryAccounts(account), account: account, pause: { _ in })
+        let engine = try SyncEngine(account: account, api: api, directory: nil, now: { start })
+        let empty = page([], seq: 1)
+        await server.on("GET sync/changes") { _ in (200, empty) }
+        try await engine.pull()
+        // The phone goes on with its history after an empty first read.
+        let next = try page([
+            message("old", "Hi", account: account, seq: 2, at: start - 9000),
+            message("m1", "Hi", account: account, seq: 3, at: start + 300), message("m2", "Hi", account: account, seq: 4, at: start + 400),
+            message("new", "Hi", account: account, seq: 5, at: start + 5),
+        ], seq: 5)
+        await server.on("GET sync/changes") { _ in (200, next) }
+        // Twice more: what is known is not news.
+        for _ in 1...3 { try await engine.pull() }
+        var arrived: [String] = [], missed: [[String]] = [], inboxes = 0
+        for await event in engine.events {
+            if case .inbox = event { inboxes += 1 }
+            if case let .arrived(item, _) = event { arrived.append(item.id) }
+            if case let .missed(items) = event { missed.append(items.map(\.id)) }
+            if inboxes == 4 { break }
+        }
+        #expect(arrived == ["new"] && missed == [["m1", "m2"]])
     }
 
     /// 200: the refresh worked. 409: somebody else may have stored the new session.

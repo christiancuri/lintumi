@@ -120,7 +120,7 @@ private let liveServer: URL? = ProcessInfo.processInfo.environment["LINTUMI_TEST
         #expect(arrived.code == "333444" && arrived.sim == 2)
 
         // A text goes through the phone.
-        let id = try await engine.send(to: [marina], body: "On my way", sim: 1)
+        let id = try await engine.send(to: [marina], body: "On my way", sim: SIMChoice(slot: 1))
         _ = try await wait(&events) { event in item(event) { $0.id == id && $0.delivery == .waitingPhone } }
         let command = try #require(try await phone.pending().first)
         #expect(command.id == id)

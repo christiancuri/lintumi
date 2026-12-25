@@ -6,13 +6,14 @@ extension Inbox {
 
     /// `readUpTo` and `archivedAt` are by conversation id.
     public static func build(
-        messages: some Collection<PlainMessage>, people: [Person], commands: [PlainCommand],
+        messages: some Collection<PlainMessage>, people: [Person], commands: [PlainCommand], sims: [String: SIMPayload] = [:],
         readUpTo: [String: Int64] = [:], archivedAt: [String: Int64] = [:], deletedIDs: Set<String> = [],
         now: Date = Date()
     ) -> Inbox {
         let commands = commands.map { settled($0, now: now) }
         var inbox = Inbox()
         inbox.people = people.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        inbox.lines = Line.named(sims)
         let names = Dictionary(people.map { ($0.address, $0.name) }, uniquingKeysWith: { first, _ in first })
         let deleting = Deleting(commands)
         let failed = commands.filter { $0.command.state == .failed }
@@ -87,8 +88,8 @@ extension Inbox {
         return ChatItem(
             id: message.id, conversationID: message.conversationId, date: Date(milliseconds: message.at),
             delivery: incoming ? nil : delivery(message.status), body: plain.payload.body, from: plain.payload.from,
-            sim: plain.payload.sim, attachments: plain.payload.attachments ?? [], code: code,
-            isUnread: incoming && !message.read && message.at > readUpTo, commandID: nil,
+            sim: plain.payload.sim, simID: plain.payload.simId, attachments: plain.payload.attachments ?? [], code: code,
+            isUnread: incoming && !message.read && message.at > readUpTo, commandID: nil, originID: plain.payload.commandId,
             isDeleting: deleting.messages.contains(message.id) || deleting.conversations.contains(message.conversationId)
         )
     }
@@ -126,8 +127,8 @@ extension Inbox {
             let id = known ?? "new:" + payload.addresses.sorted().joined(separator: ",")
             let item = ChatItem(
                 id: plain.command.id, conversationID: id, date: Date(milliseconds: plain.command.createdAt), delivery: Self.delivery(plain),
-                body: payload.body, from: nil, sim: payload.sim, attachments: [], code: nil, isUnread: false,
-                commandID: plain.command.id, isDeleting: false
+                body: payload.body, from: nil, sim: payload.sim, simID: payload.simId, attachments: [], code: nil, isUnread: false,
+                commandID: plain.command.id, originID: plain.command.id, isDeleting: false
             )
             if let index = conversations.firstIndex(where: { $0.id == id }) {
                 conversations[index].items.append(item)

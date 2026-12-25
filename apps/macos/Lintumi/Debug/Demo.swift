@@ -5,8 +5,8 @@ import LintumiKit
 /// Invented data, for screenshots and for working on the windows without a phone. Nothing here is real, and
 /// neither the network nor the Keychain nor the user's settings are touched.
 ///
-///     lintumi --demo [--window main|code|codes|contacts|new|offline|failed|refused|link|menu|bird|bird-control]
-///             [--window settings|settings-codes|settings-phone|about]
+///     lintumi --demo [--window main|code|codes|contacts|new|offline|failed|sim-missing|reply|refused|link|menu|bird|bird-control]
+///             [--window settings|settings-notifications|settings-notifications-off|settings-codes|settings-phone|about]
 ///             [--popup code|copied|link|waiting] [--lang en|pt-BR] [--theme light|dark] [--hidden-from-sharing]
 @MainActor
 struct Demo {
@@ -31,14 +31,24 @@ struct Demo {
         preferences.theme = value("--theme").flatMap(AppTheme.init) ?? .system
         // Off by default here, or the card would not be in the screenshot.
         preferences.hidesFromSharing = CommandLine.arguments.contains("--hidden-from-sharing")
-        let model = AppModel(preferences: preferences, accounts: NoAccounts(), directory: URL.temporaryDirectory)
+        let model = AppModel(
+            preferences: preferences, accounts: NoAccounts(), directory: URL.temporaryDirectory, notifier: NoNotifier()
+        )
         let window = value("--window")
+        if window == "settings-notifications-off" { model.notificationAccess = .refused }
         let isPortuguese = Localizer.shared.locale.language.languageCode == .portuguese
-        let backend = DemoBackend(isPortuguese: isPortuguese, isOnline: window != "offline", fails: window == "failed")
+        let backend = DemoBackend(
+            isPortuguese: isPortuguese, isOnline: window != "offline", failure: ["failed": "generic_failure", "sim-missing": "sim_missing"][window]
+        )
         model.email = "marina@example.com"
         if window == "link" { model.phase = .unlinked } else { model.attach(backend, backend.events) }
         return Demo(model: model, backend: backend)
     }
+
+    private static let panes: [String: SettingsPane] = [
+        "settings": .general, "settings-notifications": .notifications, "settings-notifications-off": .notifications,
+        "settings-codes": .codes, "settings-phone": .phone, "about": .about,
+    ]
 
     func show(_ windows: Windows, _ statusItem: StatusItem) {
         if let popup = Self.value("--popup") { showPopup(popup) }
@@ -54,11 +64,8 @@ struct Demo {
             await backend.start()
             if window == "refused" { await backend.refuseKey() }
             try? await Task.sleep(for: .milliseconds(300))
+            if let pane = Self.panes[window] { return windows.showSettings(pane) }
             switch window {
-            case "settings": windows.showSettings(.general)
-            case "settings-codes": windows.showSettings(.codes)
-            case "settings-phone": windows.showSettings(.phone)
-            case "about": windows.showSettings(.about)
             case "menu", "bird", "bird-control":
                 NSApp.activate()
                 try? await Task.sleep(for: .milliseconds(700))
@@ -74,10 +81,15 @@ struct Demo {
             case "code":
                 windows.showMain()
                 model.select("ba")
+            case "reply":
+                // As from a notification: it goes out with the line of the text, not with the one of the newest.
+                windows.showMain()
+                model.select("da")
+                model.answer(NotificationAnswer(kind: .reply("Ok!"), noteID: "da-0", conversationID: "da"))
             default:
                 windows.showMain()
                 model.select("ms")
-                if window == "offline" || window == "failed" {
+                if ["offline", "failed", "sim-missing"].contains(window) {
                     model.drafts["ms"] = Localizer.shared.locale.language.languageCode == .portuguese ? "Chego às 7" : "Leaving now"
                     model.current.map(model.reply)
                 }
@@ -85,12 +97,16 @@ struct Demo {
         }
     }
 
+    private func line(_ index: Int) -> Line {
+        Line.named(DemoBackend.sims(isPortuguese: Localizer.shared.locale.language.languageCode == .portuguese))[index]
+    }
+
     private func showPopup(_ kind: String) {
-        let bank = model.source("Banco Aurora", sim: 1), pixwave = model.source("Pixwave", sim: 2)
+        let bank = model.source("Banco Aurora", sim: 1, line: line(0)), pixwave = model.source("Pixwave", sim: 2, line: line(1))
         let content: PopupCard.Content = switch kind {
         case "copied": model.copiedCard(bank)
         case "link": .init(kind: .link(URL(filePath: "/")), source: pixwave)
-        case "waiting": .init(kind: .waiting, source: L("Your phone is offline. The text to \("Marina") goes out when it is back."))
+        case "waiting": .init(kind: .waiting, source: .init(text: L("Your phone is offline. The text to \("Marina") goes out when it is back.")))
         default: .init(kind: .code("482913"), source: bank)
         }
         model.popup.show(content, model.preferences) { model.popup.show(model.copiedCard(bank), model.preferences, duration: 3) }
@@ -103,24 +119,37 @@ private struct NoAccounts: AccountStore {
     func delete() {}
 }
 
+/// Nothing of the demo goes to the notification center, and nothing asks for permission.
+private final class NoNotifier: Notifier {
+    var onAnswer: (NotificationAnswer) -> Void = { _ in }
+    func ask() async -> NotificationAccess { .refused }
+    func access() async -> NotificationAccess { CommandLine.arguments.contains("settings-notifications-off") ? .refused : .allowed }
+    func show(_ note: TextNote) {}
+    func remove(_ ids: Set<String>) {}
+    func removeAll() {}
+    func shown() async -> Set<String> { [] }
+    func updateButtons() {}
+}
+
 /// Pretends to be the engine and the phone.
 actor DemoBackend: Messaging {
     nonisolated let events: AsyncStream<SyncEvent>
     private let emit: AsyncStream<SyncEvent>.Continuation
     private let isPortuguese: Bool
     private let isOnline: Bool
-    private let fails: Bool
+    /// Why no text goes out.
+    private let failure: String?
     private var messages: [PlainMessage] = []
     private var commands: [PlainCommand] = []
     private var people: [Person] = []
     private var readUpTo: [String: Int64] = [:]
     private var archivedAt: [String: Int64] = [:]
 
-    init(isPortuguese: Bool, isOnline: Bool, fails: Bool) {
+    init(isPortuguese: Bool, isOnline: Bool, failure: String?) {
         (events, emit) = AsyncStream.makeStream()
         self.isPortuguese = isPortuguese
         self.isOnline = isOnline
-        self.fails = fails
+        self.failure = failure
     }
 
     func start() {
@@ -134,28 +163,38 @@ actor DemoBackend: Messaging {
     func refuseKey() { emit.yield(.keyRefused(true)) }
 
     private func publish() {
-        emit.yield(.inbox(.build(messages: messages, people: people, commands: commands, readUpTo: readUpTo, archivedAt: archivedAt)))
+        emit.yield(.inbox(.build(
+            messages: messages, people: people, commands: commands, sims: Self.sims(isPortuguese: isPortuguese), readUpTo: readUpTo, archivedAt: archivedAt
+        )))
+    }
+
+    static func sims(isPortuguese: Bool) -> [String: SIMPayload] {
+        [
+            "sim-1": SIMPayload(slot: 1, label: isPortuguese ? "Pessoal" : "Personal", carrier: "Example", number: "+551155551234", color: .blue),
+            "sim-2": SIMPayload(slot: 2, label: isPortuguese ? "Trabalho" : "Work", carrier: "Example", number: "+551155555678", color: .violet),
+        ]
     }
 
     // MARK: - Messaging
 
-    func send(to addresses: [String], body: String, sim: Int?) -> String {
+    func send(to addresses: [String], body: String, sim: SIMChoice?) -> String {
         let id = UUID().uuidString.lowercased()
         // The invented day may be later than the clock.
         let now = max(Date().milliseconds, (messages.map(\.message.at).max() ?? 0) + 60_000)
         commands.append(PlainCommand(command: Command(
             id: id, type: .send, payload: "", state: .queued, errorCode: nil, messageId: nil, createdAt: now, expiresAt: 0, deviceId: "", seq: 0
-        ), content: .send(SendPayload(addresses: addresses, body: body, sim: sim)), isLocal: false))
+        ), content: .send(SendPayload(addresses: addresses, body: body, sim: sim?.slot, simId: sim?.id)), isLocal: false))
         publish()
         if isOnline { Task { await deliver(id) } }
         return id
     }
 
     private func deliver(_ id: String) async {
-        for state in fails ? [CommandState.failed] : [.accepted, .sent, .delivered] {
-            try? await Task.sleep(for: .milliseconds(fails ? 100 : 700))
+        for state in failure != nil ? [CommandState.failed] : [.accepted, .sent, .delivered] {
+            try? await Task.sleep(for: .milliseconds(failure != nil ? 100 : 700))
             guard let index = commands.firstIndex(where: { $0.command.id == id }) else { return }
             commands[index].command.state = state
+            commands[index].command.errorCode = failure
             publish()
         }
     }
@@ -204,7 +243,7 @@ actor DemoBackend: Messaging {
                     id: "\(id)-\(index)", conversationId: id, direction: text.0, at: at.milliseconds, read: index < texts.count - unread,
                     status: text.0 == .incoming ? .received : .delivered, payload: "", seq: Int64(index)
                 ),
-                payload: MessagePayload(addresses: [address], from: text.0 == .incoming ? address : nil, body: text.1, sim: sim)
+                payload: MessagePayload(addresses: [address], from: text.0 == .incoming ? address : nil, body: text.1, sim: sim, simId: "sim-\(sim)")
             ))
         }
     }
@@ -234,6 +273,11 @@ actor DemoBackend: Messaging {
             (.outgoing, t("Which weekend works for you?", "Qual fim de semana é melhor para você?")),
             (.incoming, t("The 16th. Did you book the tickets?", "O dia 16. Já comprou as passagens?")),
         ])
+        // A conversation that went from one line to the other.
+        for index in messages.indices where messages[index].message.id == "da-0" {
+            messages[index].payload.sim = 1
+            messages[index].payload.simId = "sim-1"
+        }
         add("px", "5557", 11, 46, sim: 2, [(.incoming, t("Use 7305 to sign in to Pixwave. Your login code.", "Use o código 7305 para entrar na Pixwave."))])
         add("tr", "+552155500177", 10, 2, [
             (.incoming, t("Can you send me the floor plan?", "Me manda a planta do apartamento?")),

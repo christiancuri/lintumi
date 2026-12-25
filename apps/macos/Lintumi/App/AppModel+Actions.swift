@@ -30,6 +30,7 @@ extension AppModel {
 
     /// Reading is what the user does in front of the window, not what happens behind it.
     func markSelectionRead() {
+        if isWindowKey, !failures.isEmpty { clearNotifications() }
         guard isWindowKey, let current, current.unread > 0 else { return }
         markRead(current.id)
     }
@@ -56,13 +57,33 @@ extension AppModel {
 
     // MARK: - Texts
 
-    func sim(for conversation: Conversation?) -> Int? {
-        guard inbox.hasTwoSIMs else { return nil }
+    /// SIM 1 or SIM 2, for a phone that does not say its lines. Nil hides the choice.
+    func slot(for conversation: Conversation?) -> Int? {
+        guard inbox.lines.isEmpty, inbox.hasTwoSIMs else { return nil }
         return simChoices[conversation?.id ?? "new"] ?? conversation?.sim ?? 1
     }
 
     func swapSIM(for conversation: Conversation?) {
-        simChoices[conversation?.id ?? "new"] = sim(for: conversation) == 1 ? 2 : 1
+        simChoices[conversation?.id ?? "new"] = slot(for: conversation) == 1 ? 2 : 1
+    }
+
+    /// The line the next text goes out with. Nil with only one in the phone: there is no choice, and the phone uses what it has.
+    func line(for conversation: Conversation?) -> Line? {
+        let lines = inbox.linesInPhone
+        guard lines.count > 1 else { return nil }
+        return lines.first { $0.id == lineChoices[conversation?.id ?? "new"] } ?? inbox.lineToAnswer(conversation?.lastWithSIM)
+    }
+
+    func choose(_ line: Line, for conversation: Conversation?) { lineChoices[conversation?.id ?? "new"] = line.id }
+
+    private func sim(for conversation: Conversation?) -> SIMChoice? {
+        line(for: conversation).map { SIMChoice($0) } ?? slot(for: conversation).map { SIMChoice(slot: $0) }
+    }
+
+    /// The line a text came to, whatever is chosen in the window.
+    func simToAnswer(_ item: ChatItem?) -> SIMChoice? {
+        if inbox.lines.isEmpty { return inbox.hasTwoSIMs ? item?.sim.map { SIMChoice(slot: $0) } : nil }
+        return inbox.linesInPhone.count > 1 ? inbox.lineToAnswer(item).map { SIMChoice($0) } : nil
     }
 
     func reply(_ conversation: Conversation) {
@@ -79,7 +100,7 @@ extension AppModel {
         guard !body.isEmpty, !addresses.isEmpty else { return }
         let name = recipients.map(\.name).joined(separator: ", ")
         drafts["new"] = nil
-        send(to: addresses, body: body, sim: sim(for: nil), name: name, sent: { [weak self] in
+        send(to: addresses, body: body, sim: sim(for: nil), name: name, sent: { [weak self] _ in
             guard let self else { return }
             isWritingNew = false
             recipients = []
@@ -90,13 +111,14 @@ extension AppModel {
         }, failed: { [weak self] in self?.drafts["new"] = body })
     }
 
-    private func send(
-        to addresses: [String], body: String, sim: Int?, name: String, sent: @escaping () -> Void = {}, failed: @escaping () -> Void
+    /// `sent` gets the id of the command: the phone has yet to send it.
+    func send(
+        to addresses: [String], body: String, sim: SIMChoice?, name: String, sent: @escaping (String) -> Void = { _ in }, failed: @escaping () -> Void
     ) {
         attempt { [weak self] messaging in
             do {
                 let id = try await messaging.send(to: addresses, body: body, sim: sim)
-                sent()
+                sent(id)
                 self?.warnIfWaiting(id, name: name)
             } catch {
                 failed()
@@ -111,15 +133,31 @@ extension AppModel {
             try? await Task.sleep(for: .seconds(12))
             let item = inbox.conversations.flatMap(\.items).first { $0.commandID == command }
             guard item?.delivery == .waitingPhone, phone?.online == false else { return }
-            popup.show(PopupCard.Content(kind: .waiting, source: L("Your phone is offline. The text to \(name) goes out when it is back.")), preferences)
+            popup.show(PopupCard.Content(kind: .waiting, source: .init(
+                text: L("Your phone is offline. The text to \(name) goes out when it is back.")
+            )), preferences)
         }
     }
 
-    func retry(_ item: ChatItem) {
+    /// With its own line, or with another one.
+    func retry(_ item: ChatItem, with other: Line? = nil) {
         guard let conversation = inbox.conversation(item.conversationID) else { return }
+        let slot = inbox.linesInPhone.first { $0.id == item.simID }?.slot ?? item.sim
+        let sim = other.map { SIMChoice($0) } ?? SIMChoice(id: item.simID, slot: slot)
         attempt { messaging in
-            _ = try await messaging.send(to: conversation.addresses, body: item.body, sim: item.sim)
+            _ = try await messaging.send(to: conversation.addresses, body: item.body, sim: sim)
             if let command = item.commandID { try await messaging.dismiss(command: command) }
+        }
+    }
+
+    /// Why a text did not go out, or may not have.
+    func problem(_ item: ChatItem) -> String {
+        switch item.delivery {
+        case .failed(code: "sim_missing"):
+            inbox.line(of: item).map { L("\($0.name) is no longer in the phone") } ?? L("That SIM is no longer in the phone")
+        case .expired: L("Not sent: your phone was away for too long")
+        case .uncertain: L("May not have been sent. Check your phone")
+        default: inbox.line(of: item).map { L("\($0.name) could not send this text") } ?? L("Not sent")
         }
     }
 
@@ -148,11 +186,11 @@ extension AppModel {
 
     // MARK: - Codes
 
-    func copyCode(_ item: ChatItem) {
+    func copyCode(_ item: ChatItem, isSeen: Bool = true) {
         guard let code = item.code else { return }
         clipboard.copy(code, clearAfter: preferences.clearsClipboard ? .seconds(90) : nil)
         copiedID = item.id
-        if preferences.marksRead, item.isUnread { markRead(item.conversationID) }
+        if isSeen, preferences.marksRead, item.isUnread { markRead(item.conversationID) }
     }
 
     func copyText(_ text: String) {

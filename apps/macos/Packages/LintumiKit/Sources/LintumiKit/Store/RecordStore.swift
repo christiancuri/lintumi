@@ -39,7 +39,7 @@ final class RecordStore {
         try transaction {
             // Files from before 0.2.0 have no owner: they are of the link in use.
             if owner != nil {
-                for table in ["owner", "meta", "messages", "contacts", "commands", "tombstones", "conversations"] { try db.run("DELETE FROM \(table)") }
+                for table in ["owner", "meta", "messages", "contacts", "sims", "commands", "tombstones", "conversations"] { try db.run("DELETE FROM \(table)") }
             }
             try db.run("INSERT INTO owner VALUES (?)", [.text(deviceID)])
         }
@@ -69,6 +69,18 @@ final class RecordStore {
         CREATE TABLE IF NOT EXISTS tombstones (id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, read_up_to INTEGER NOT NULL, archived_at INTEGER);
         """)
+        try addSIMs()
+    }
+
+    /// Up to 0.3.0 the SIMs were read and dropped, so everything is read once more from the start. What is here stays.
+    private func addSIMs() throws {
+        guard try db.run("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sims'").isEmpty else { return }
+        try transaction {
+            try db.run("CREATE TABLE sims (id TEXT PRIMARY KEY, payload TEXT NOT NULL, seq INTEGER NOT NULL)")
+            try db.run("DELETE FROM meta WHERE key = 'seq'")
+            // It was only a mark. What came before the newest text here is not news.
+            try db.run("UPDATE meta SET value = MAX(value, (SELECT COALESCE(MAX(at), 0) FROM messages)) WHERE key = 'history'")
+        }
     }
 
     func transaction<Result>(_ body: () throws -> Result) throws -> Result { try db.transaction(body) }
@@ -79,15 +91,17 @@ final class RecordStore {
         get throws { try db.run("SELECT value FROM meta WHERE key = 'seq'").first?[0].int ?? 0 }
     }
 
-    /// Set once the first full read ended: before that, everything is history.
-    var hasHistory: Bool {
-        get throws { try db.run("SELECT value FROM meta WHERE key = 'history'").isEmpty == false }
+    /// When the first full read ended. Before that, and for what is older, everything is history.
+    var historyEnd: Int64? {
+        get throws { try db.run("SELECT value FROM meta WHERE key = 'history'").first?[0].int }
     }
 
-    func setSeq(_ seq: Int64) throws { try db.run("INSERT OR REPLACE INTO meta VALUES ('seq', ?)", [.int(seq)]) }
-    func setHasHistory() throws { try db.run("INSERT OR REPLACE INTO meta VALUES ('history', 1)") }
+    var hasHistory: Bool { get throws { try historyEnd != nil } }
 
-    // MARK: - Messages and contacts
+    func setSeq(_ seq: Int64) throws { try db.run("INSERT OR REPLACE INTO meta VALUES ('seq', ?)", [.int(seq)]) }
+    func setHistoryEnd(_ date: Date) throws { try db.run("INSERT OR REPLACE INTO meta VALUES ('history', ?)", [.int(date.milliseconds)]) }
+
+    // MARK: - Messages, contacts and SIMs
 
     func messages() throws -> [Message] {
         try db.run("SELECT id, conversation, direction, at, read, status, payload, seq FROM messages").compactMap { row in
@@ -127,6 +141,19 @@ final class RecordStore {
     }
 
     func deleteContact(_ id: String) throws { try db.run("DELETE FROM contacts WHERE id = ?", [.text(id)]) }
+
+    func sims() throws -> [SIMRecord] {
+        try db.run("SELECT id, payload, seq FROM sims").compactMap { row in
+            guard let id = row[0].text, let payload = row[1].text else { return nil }
+            return SIMRecord(id: id, payload: payload, seq: row[2].int)
+        }
+    }
+
+    func put(_ sim: SIMRecord) throws {
+        try db.run("INSERT OR REPLACE INTO sims VALUES (?, ?, ?)", [.text(sim.id), .text(sim.payload), .int(sim.seq)])
+    }
+
+    func deleteSIM(_ id: String) throws { try db.run("DELETE FROM sims WHERE id = ?", [.text(id)]) }
 
     // MARK: - Commands
 

@@ -16,6 +16,9 @@ final class Preferences {
     var marksRead: Bool { didSet { defaults.set(marksRead, forKey: "marksRead") } }
     var hidesFromSharing: Bool { didSet { defaults.set(hidesFromSharing, forKey: "hidesFromSharing") } }
     var playsSound: Bool { didSet { defaults.set(playsSound, forKey: "playsSound") } }
+    var notifiesTexts: Bool { didSet { defaults.set(notifiesTexts, forKey: "notifiesTexts") } }
+    var showsNotificationText: Bool { didSet { defaults.set(showsNotificationText, forKey: "showsNotificationText") } }
+    var playsNotificationSound: Bool { didSet { defaults.set(playsNotificationSound, forKey: "playsNotificationSound") } }
     /// How long a card stays.
     var popupSeconds: Int { didSet { defaults.set(popupSeconds, forKey: "popupSeconds") } }
     var position: PopupPosition { didSet { defaults.set(position.rawValue, forKey: "position") } }
@@ -43,6 +46,9 @@ final class Preferences {
         marksRead = flag("marksRead", true)
         hidesFromSharing = flag("hidesFromSharing", true)
         playsSound = flag("playsSound", true)
+        notifiesTexts = flag("notifiesTexts", true)
+        showsNotificationText = flag("showsNotificationText", true)
+        playsNotificationSound = flag("playsNotificationSound", true)
         popupSeconds = PopupClock.seconds(defaults.object(forKey: "popupSeconds") as? Int)
         position = defaults.string(forKey: "position").flatMap(PopupPosition.init) ?? .bottomCenter
         language = defaults.string(forKey: "language").flatMap(AppLanguage.init) ?? .system

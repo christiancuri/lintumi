@@ -8,7 +8,7 @@ struct Vectors: Decodable {
     struct HKDFCase: Decodable { let name, ikm, salt, info, okm: String }
     struct EnvelopeCase: Decodable { let name: String; let epoch: Int; let kind, id, aad, nonce, plaintext, envelope: String }
     struct AttachmentCase: Decodable { let epoch: Int; let id, aad, nonce, plaintext, body: String }
-    struct IDCase: Decodable { let kind, text, id: String; let addresses: [String]?; let installId, provider, rowId, address: String? }
+    struct IDCase: Decodable { let kind, text, id: String; let addresses: [String]?; let installId, provider, rowId, address, subscriptionId: String? }
     struct IDs: Decodable { let convKey: String; let cases: [IDCase] }
     struct Pairing: Decodable {
         let pairingId, link, devicePrivateKey, devicePublicKey, phonePrivateKey, phonePublicKey, secret, info, nonce, bundleJson, wrapped: String
@@ -39,6 +39,7 @@ private func kind(_ text: String) throws -> EnvelopeKind {
     switch text {
     case "message": return .message
     case "contact": return .contact
+    case "sim": return .sim
     default:
         let parts = text.split(separator: ":").map(String.init)
         return try .command(#require(CommandType(rawValue: parts[1])), expiresAt: #require(Int64(parts[2])))
@@ -90,6 +91,7 @@ private func kind(_ text: String) throws -> EnvelopeKind {
             let text = switch v.kind {
             case "conversation": RecordID.conversationText(v.addresses ?? [])
             case "message": RecordID.messageText(installID: v.installId ?? "", provider: v.provider ?? "", rowID: v.rowId ?? "")
+            case "sim": RecordID.simText(installID: v.installId ?? "", subscriptionID: v.subscriptionId ?? "")
             default: RecordID.contactText(v.address ?? "")
             }
             #expect(text == v.text)

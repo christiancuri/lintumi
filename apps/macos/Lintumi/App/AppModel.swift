@@ -50,7 +50,11 @@ final class AppModel {
     var isWritingNew = false
     var recipients: [Person] = []
     var drafts: [String: String] = [:]
+    /// The chosen line of each conversation, by id.
+    var lineChoices: [String: String] = [:]
+    /// The same for a phone up to 0.3.0, which only knows SIM 1 and SIM 2.
     var simChoices: [String: Int] = [:]
+    var notificationAccess = NotificationAccess.unknown
     var confirmation: Confirmation?
     /// Why the last action did not work.
     var notice: String?
@@ -62,20 +66,34 @@ final class AppModel {
     @ObservationIgnored var isWindowKey = false
     @ObservationIgnored let images = NSCache<NSString, NSImage>()
 
+    @ObservationIgnored let notifier: any Notifier
+    /// The first texts are here.
+    @ObservationIgnored var hasInbox = false
+    /// Texts with a notification, and the ones that the summary counts.
+    @ObservationIgnored var announced: Set<String> = []
+    @ObservationIgnored var summary: Set<String> = []
+    /// Notifications about replies that did not go out, with their conversation.
+    @ObservationIgnored var failures: [String: String] = [:]
+    /// Commands of replies written in a notification, until the phone has sent them.
+    @ObservationIgnored var replies: Set<String> = []
+    @ObservationIgnored var answers: [NotificationAnswer] = []
+
     @ObservationIgnored var messaging: (any Messaging)?
     @ObservationIgnored var engine: SyncEngine?
     @ObservationIgnored var running: Task<Void, Never>?
     @ObservationIgnored var linking: Task<Void, Never>?
-    @ObservationIgnored private var session = 0
+    @ObservationIgnored private(set) var session = 0
     /// Linking runs only in front of somebody.
     @ObservationIgnored var isMainOpen = false
     @ObservationIgnored var showMain: () -> Void = {}
     @ObservationIgnored var showSettings: (SettingsPane?) -> Void = { _ in }
 
-    init(preferences: Preferences, accounts: any AccountStore, directory: URL) {
+    init(preferences: Preferences, accounts: any AccountStore, directory: URL, notifier: any Notifier) {
         self.preferences = preferences
         self.accounts = accounts
         self.directory = directory
+        self.notifier = notifier
+        notifier.onAnswer = { [weak self] in self?.answer($0) }
     }
 
     // MARK: - Session
@@ -99,6 +117,8 @@ final class AppModel {
             email = account.email
             attach(engine, engine.events)
             running = Task { await engine.run() }
+            findNotifications()
+            askForNotifications()
         } catch {
             log.error("cannot open the local records")
             notice = L("Something went wrong. Try again.")
@@ -137,6 +157,7 @@ final class AppModel {
         engine = nil
         messaging = nil
         inbox = Inbox()
+        hasInbox = false
         phone = nil
         isConnected = false
         syncedAt = nil
@@ -145,11 +166,13 @@ final class AppModel {
         isWritingNew = false
         recipients = []
         drafts = [:]
+        lineChoices = [:]
         simChoices = [:]
         query = ""
         email = ""
         images.removeAllObjects()
         popup.dismiss()
+        forgetNotifications()
         phase = .unlinked
     }
 
@@ -216,6 +239,7 @@ final class AppModel {
         case let .synced(date): syncedAt = date
         case let .keyRefused(value): isKeyRefused = value
         case let .arrived(item, sender): arrived(item, sender: sender)
+        case let .missed(items): notifyMissed(items)
         case .ended:
             forget()
             wasUnlinked = true
@@ -232,28 +256,34 @@ final class AppModel {
             let addresses = old.conversation(selection)?.addresses ?? []
             self.selection = commands.isEmpty ? nil : next.conversation(with: addresses)?.id
         }
+        hasInbox = true
         markSelectionRead()
+        clearNotifications()
+        checkReplies()
+        answerWaiting()
     }
 
     private func arrived(_ item: ChatItem, sender: String) {
-        let source = source(sender, sim: item.sim)
+        let source = source(sender, sim: item.sim, line: inbox.line(of: item)), place = place(item)
         if item.code != nil {
             if preferences.playsSound { CodeSound.play() }
             if preferences.copiesCodes {
-                copyCode(item)
+                // Without the card nobody has seen it yet.
+                copyCode(item, isSeen: preferences.showsCodes)
                 if preferences.showsCodes { popup.show(copiedCard(source), preferences) }
             } else if preferences.showsCodes {
                 showCode(item, source: source)
             }
-        } else if preferences.showsCodes, let url = LinkDetector.find(item.body) {
+        } else if place == .card, let url = LinkDetector.find(item.body) {
             popup.show(PopupCard.Content(kind: .link(url), source: source), preferences) { [weak self] in
                 NSWorkspace.shared.open(url)
                 self?.popup.dismiss()
             }
         }
+        if place == .notification { notify(item, sender: sender, isSilent: item.code != nil && preferences.playsSound) }
     }
 
-    private func showCode(_ item: ChatItem, source: String) {
+    private func showCode(_ item: ChatItem, source: PopupCard.Source) {
         guard let code = item.code else { return }
         popup.show(PopupCard.Content(kind: .code(code), source: source), preferences) { [weak self] in
             guard let self else { return }
@@ -262,11 +292,13 @@ final class AppModel {
         }
     }
 
-    func copiedCard(_ source: String) -> PopupCard.Content {
-        PopupCard.Content(kind: .copied, source: preferences.clearsClipboard ? L("Clears from the clipboard in 90 s") : source)
+    func copiedCard(_ source: PopupCard.Source) -> PopupCard.Content {
+        PopupCard.Content(kind: .copied, source: preferences.clearsClipboard ? .init(text: L("Clears from the clipboard in 90 s")) : source)
     }
 
-    func source(_ sender: String, sim: Int?) -> String {
-        sim.map { L("\(sender), to SIM \(String($0))") } ?? sender
+    /// Who a code is from and, when it is known, which line it came to. A name can be long, so it may take two rows.
+    func source(_ sender: String, sim: Int?, line: Line?) -> PopupCard.Source {
+        guard let name = line?.name ?? sim.map({ "SIM \($0)" }) else { return .init(text: sender) }
+        return .init(text: L("\(sender), to \(name)"), rows: line == nil ? 1 : 2)
     }
 }

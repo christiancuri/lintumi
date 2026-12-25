@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             others.first?.activate()
             return NSApp.terminate(nil)
         }
-        let model = AppModel(preferences: Preferences(), accounts: KeychainAccountStore(service: bundleID), directory: directory)
+        let model = AppModel(preferences: Preferences(), accounts: KeychainAccountStore(service: bundleID), directory: directory, notifier: SystemNotifier())
         model.start()
         start(model, updater: Updater()) { windows, _ in
             // Nothing works before linking, so that is the first thing to see.
@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self else { return }
                 MainMenu.install(target: self, hasUpdates: self.updater?.isAvailable == true)
                 self.windows?.updateTitles()
+                self.model?.notifier.updateButtons()
                 self.followLanguage()
             }
         }

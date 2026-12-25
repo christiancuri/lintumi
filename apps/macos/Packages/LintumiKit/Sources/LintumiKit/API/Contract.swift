@@ -44,6 +44,13 @@ public struct Contact: Codable, Equatable, Sendable {
     public var seq: Int64
 }
 
+/// A line of the phone. What it is called is inside the envelope.
+public struct SIMRecord: Codable, Equatable, Sendable {
+    public var id: String
+    public var payload: String
+    public var seq: Int64
+}
+
 public struct Command: Codable, Equatable, Sendable {
     public var id: String
     public var type: CommandType
@@ -101,6 +108,8 @@ struct Lossy<Element: Decodable & Sendable>: Decodable, Sendable {
 public struct Changes: Decodable, Sendable {
     let messages: Lossy<Change<Message>>
     let contacts: Lossy<Change<Contact>>
+    /// Nil from a server up to 0.3.0.
+    let sims: Lossy<Change<SIMRecord>>?
     let commands: Lossy<Command>
     let seq: Int64
     let hasMore: Bool
@@ -165,14 +174,19 @@ public struct MessagePayload: Codable, Equatable, Sendable {
     public var from: String?
     public var body: String
     public var sim: Int?
+    /// The record of the line. Phones up to 0.3.0 leave it out.
+    public var simId: String?
     public var commandId: String?
     public var attachments: [Attachment]?
 
-    public init(addresses: [String], from: String?, body: String, sim: Int?, commandId: String? = nil, attachments: [Attachment]? = nil) {
+    public init(
+        addresses: [String], from: String?, body: String, sim: Int?, simId: String? = nil, commandId: String? = nil, attachments: [Attachment]? = nil
+    ) {
         self.addresses = addresses
         self.from = from
         self.body = body
         self.sim = sim
+        self.simId = simId
         self.commandId = commandId
         self.attachments = attachments
     }
@@ -188,15 +202,47 @@ public struct ContactPayload: Codable, Equatable, Sendable {
     }
 }
 
+public enum SIMColor: String, Codable, CaseIterable, Sendable { case blue, violet, pink, green, gray }
+
+public struct SIMPayload: Codable, Equatable, Sendable {
+    /// Where it is now; nil when it is not in the phone.
+    public var slot: Int?
+    public var label: String?
+    public var carrier: String?
+    public var number: String?
+    public var color: SIMColor
+
+    public init(slot: Int?, label: String? = nil, carrier: String? = nil, number: String? = nil, color: SIMColor = .gray) {
+        self.slot = slot
+        self.label = label
+        self.carrier = carrier
+        self.number = number
+        self.color = color
+    }
+
+    /// A color this version does not know becomes gray.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        slot = try container.decodeIfPresent(Int.self, forKey: .slot)
+        label = try container.decodeIfPresent(String.self, forKey: .label)
+        carrier = try container.decodeIfPresent(String.self, forKey: .carrier)
+        number = try container.decodeIfPresent(String.self, forKey: .number)
+        color = (try? container.decode(SIMColor.self, forKey: .color)) ?? .gray
+    }
+}
+
 public struct SendPayload: Codable, Equatable, Sendable {
     public var addresses: [String]
     public var body: String
     public var sim: Int?
+    /// The line to send with. It wins over `sim`, whose SIM may have changed.
+    public var simId: String?
 
-    public init(addresses: [String], body: String, sim: Int?) {
+    public init(addresses: [String], body: String, sim: Int?, simId: String? = nil) {
         self.addresses = addresses
         self.body = body
         self.sim = sim
+        self.simId = simId
     }
 
     /// The contract wants `sim: null`, not a missing field.
@@ -205,6 +251,7 @@ public struct SendPayload: Codable, Equatable, Sendable {
         try container.encode(addresses, forKey: .addresses)
         try container.encode(body, forKey: .body)
         try container.encode(sim, forKey: .sim)
+        try container.encodeIfPresent(simId, forKey: .simId)
     }
 }
 

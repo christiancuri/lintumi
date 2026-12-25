@@ -106,6 +106,29 @@ struct Avatar: View {
     }
 }
 
+/// A small SIM in the color of its line. Alone, it says the name to a pointer and to VoiceOver.
+struct LineGlyph: View {
+    let line: Line
+    var size: CGFloat = 11
+
+    var body: some View {
+        Image(systemName: "simcard.fill").font(.system(size: size)).foregroundStyle(Palette.sim(line.color))
+            .help(line.name).accessibilityLabel(line.name)
+    }
+}
+
+/// The glyph and the name of a line.
+struct LineLabel: View {
+    let line: Line
+
+    var body: some View {
+        HStack(spacing: 4) {
+            LineGlyph(line: line).accessibilityHidden(true)
+            Text(line.name).lineLimit(1)
+        }
+    }
+}
+
 /// The switch of the design.
 struct TealSwitch: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -130,7 +153,8 @@ struct CodeRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(sender), \(Times.short(item.date))").font(.tiny).foregroundStyle(Palette.codeInk).lineLimit(1)
+                Text("\(source), \(Times.short(item.date))").font(.tiny).foregroundStyle(Palette.codeInk)
+                    .lineLimit(line == nil ? 1 : 2).fixedSize(horizontal: false, vertical: true)
                 Text(CodeDetector.display(item.code ?? "")).font(.code(18)).foregroundStyle(Palette.ink)
             }
             Spacer(minLength: 0)
@@ -146,6 +170,9 @@ struct CodeRow: View {
         .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 6))
         .background(Palette.codeSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+
+    private var line: Line? { model.inbox.line(of: item) }
+    private var source: String { line.map { L("\(sender), to \($0.name)") } ?? sender }
 }
 
 /// Dates as people say them, in the language of the app.

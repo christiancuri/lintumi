@@ -14,7 +14,7 @@ struct ThreadView: View {
                 Composer(
                     text: Binding(get: { model.drafts[conversation.id] ?? "" }, set: { model.drafts[conversation.id] = $0 }),
                     prompt: conversation.isGroup ? L("Text the group") : L("Text \(conversation.title)"),
-                    sim: model.sim(for: conversation), swapSIM: { model.swapSIM(for: conversation) }, send: { model.reply(conversation) }
+                    model: model, conversation: conversation, send: { model.reply(conversation) }
                 )
             } else {
                 Text(L("This sender does not take replies."))
@@ -31,7 +31,11 @@ struct ThreadView: View {
             Avatar(conversation)
             VStack(alignment: .leading, spacing: 0) {
                 Text(conversation.title).font(.system(size: 17, weight: .semibold)).lineLimit(1)
-                Text(subtitle).font(.small).foregroundStyle(Palette.muted).lineLimit(1)
+                HStack(spacing: 8) {
+                    if !subtitle.isEmpty { Text(subtitle).lineLimit(1) }
+                    if let line = model.inbox.line(of: conversation) { LineLabel(line: line) }
+                }
+                .font(.small).foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 8)
             Button { model.setArchived(!conversation.isArchived, conversation) } label: {
@@ -61,13 +65,16 @@ struct ThreadView: View {
     }
 
     private var messages: some View {
-        ScrollView {
+        let changes = model.inbox.lineChanges(in: conversation)
+        return ScrollView {
             LazyVStack(spacing: 6) {
                 ForEach(Array(conversation.items.enumerated()), id: \.element.id) { index, item in
                     if index == 0 || !Calendar.current.isDate(item.date, inSameDayAs: conversation.items[index - 1].date) {
                         Text(Times.day(item.date)).font(.small).foregroundStyle(Palette.muted).padding(.vertical, 8)
                     }
-                    Bubble(model: model, conversation: conversation, item: item, isLast: index == conversation.items.count - 1)
+                    Bubble(
+                        model: model, conversation: conversation, item: item, isLast: index == conversation.items.count - 1, newLine: changes[item.id]
+                    )
                 }
                 if let last = conversation.last, let code = last.code { CodeCard(model: model, item: last, code: code) }
             }
@@ -107,6 +114,8 @@ private struct Bubble: View {
     let conversation: Conversation
     let item: ChatItem
     let isLast: Bool
+    /// The line, when it is not the one of the text before.
+    let newLine: Line?
 
     var body: some View {
         VStack(alignment: item.isIncoming ? .leading : .trailing, spacing: 3) {
@@ -122,6 +131,7 @@ private struct Bubble: View {
                     .background(item.isIncoming ? Palette.mist : Palette.bubbleOut, in: shape)
             }
             if let caption { status(caption) }
+            if let newLine { LineLabel(line: newLine).font(.tiny).foregroundStyle(Palette.muted).padding(.horizontal, 4) }
         }
         .opacity(item.isDeleting ? 0.45 : isWaiting ? 0.8 : 1)
         .frame(maxWidth: 520, alignment: item.isIncoming ? .leading : .trailing)
@@ -151,24 +161,37 @@ private struct Bubble: View {
         case .sent where isLast: L("Sent")
         case .delivered where isLast: L("Delivered")
         case .sent, .delivered: nil
-        case .failed: L("Not sent")
-        case .expired: L("Not sent: your phone was away for too long")
-        case .uncertain: L("May not have been sent. Check your phone")
+        case .failed, .expired, .uncertain: model.problem(item)
         }
     }
 
     private func status(_ caption: String) -> some View {
         let isProblem = item.delivery?.needsAttention == true
-        return HStack(spacing: 8) {
+        let words = HStack(spacing: 8) {
             if isProblem { Image(systemName: "exclamationmark.circle") } else if isWaiting { Image(systemName: "clock") }
             Text(caption)
-            if isProblem, item.attachments.isEmpty { link(L("Try again")) { model.retry(item) } }
+        }
+        let links = HStack(spacing: 8) {
+            if isProblem, item.attachments.isEmpty {
+                link(L("Try again")) { model.retry(item) }
+                if let otherLine { link(L("Send with \(otherLine.name)")) { model.retry(item, with: otherLine) } }
+            }
             if isProblem, item.commandID != nil { link(L("Remove")) { model.remove(item) } }
             if canCancel { link(L("Cancel")) { model.cancel(item) } }
+        }
+        // The names of two lines may not fit in one row.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { words; links }
+            VStack(alignment: .trailing, spacing: 3) { words; links }
         }
         .font(.tiny)
         .foregroundStyle(isProblem ? Palette.danger : Palette.muted)
         .padding(.horizontal, 4)
+    }
+
+    /// Only for a text that its own line could not send.
+    private var otherLine: Line? {
+        if case .failed = item.delivery { model.inbox.otherLine(than: item) } else { nil }
     }
 
     private var canCancel: Bool { item.delivery == .waitingServer || item.delivery == .waitingPhone }

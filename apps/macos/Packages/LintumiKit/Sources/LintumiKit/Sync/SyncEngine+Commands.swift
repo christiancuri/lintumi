@@ -1,8 +1,8 @@
 import Foundation
 
 extension SyncEngine: Messaging {
-    public func send(to addresses: [String], body: String, sim: Int?) throws -> String {
-        try enqueue(.send, SendPayload(addresses: addresses, body: body, sim: sim))
+    public func send(to addresses: [String], body: String, sim: SIMChoice?) throws -> String {
+        try enqueue(.send, SendPayload(addresses: addresses, body: body, sim: sim?.slot, simId: sim?.id))
     }
 
     public func markRead(conversation id: String) throws {

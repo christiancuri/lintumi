@@ -2,7 +2,7 @@ import LintumiKit
 import ServiceManagement
 import SwiftUI
 
-enum SettingsPane: CaseIterable { case general, codes, phone, about }
+enum SettingsPane: CaseIterable { case general, notifications, codes, phone, about }
 
 struct SettingsView: View {
     let model: AppModel
@@ -25,6 +25,7 @@ struct SettingsView: View {
                 Text(pane.title).font(.system(size: 22, weight: .bold))
                 switch pane {
                 case .general: GeneralPane(preferences: model.preferences, updater: updater)
+                case .notifications: NotificationsPane(model: model, preferences: model.preferences)
                 case .codes: CodesPane(model: model, preferences: model.preferences)
                 case .phone: PhonePane(model: model)
                 case .about: AboutPane(updater: updater)
@@ -47,6 +48,7 @@ extension SettingsPane {
     var symbol: String {
         switch self {
         case .general: "slider.horizontal.3"
+        case .notifications: "bell"
         case .codes: "number"
         case .phone: "iphone.gen2"
         case .about: "info.circle"
@@ -56,6 +58,7 @@ extension SettingsPane {
     @MainActor var title: String {
         switch self {
         case .general: L("General")
+        case .notifications: L("Notifications")
         case .codes: L("Codes")
         case .phone: L("Phone")
         case .about: L("About")

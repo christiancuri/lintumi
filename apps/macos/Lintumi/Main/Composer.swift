@@ -1,12 +1,13 @@
+import LintumiKit
 import SwiftUI
 
 /// Where a text is written. Return sends, Option-Return starts a line.
 struct Composer: View {
     @Binding var text: String
     let prompt: String
-    /// Nil hides the choice: the phone has one SIM.
-    let sim: Int?
-    let swapSIM: () -> Void
+    let model: AppModel
+    /// Nil for a new text.
+    let conversation: Conversation?
     let send: () -> Void
 
     private var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -19,12 +20,7 @@ struct Composer: View {
                     .onSubmit(send)
                     .padding(.vertical, 16)
                     .accessibilityLabel(L("Message"))
-                if let sim {
-                    Button(action: swapSIM) { Text("SIM \(String(sim))") }
-                        .buttonStyle(FilledButton(tone: .mist, height: 38, padding: 14, radius: 12))
-                        .padding(.bottom, 7)
-                        .help(L("Sends from SIM \(String(sim)). Click to change"))
-                }
+                sim
             }
             .padding(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 6))
             .background(Palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -39,5 +35,31 @@ struct Composer: View {
             .disabled(isEmpty)
         }
         .padding(EdgeInsets(top: 0, leading: 24, bottom: 24, trailing: 24))
+    }
+
+    /// Which SIM it goes out with. Nothing when there is no choice.
+    @ViewBuilder private var sim: some View {
+        if let line = model.line(for: conversation) {
+            Menu {
+                ForEach(model.inbox.linesInPhone) { choice in
+                    Toggle(isOn: Binding(get: { choice == line }, set: { _ in model.choose(choice, for: conversation) })) {
+                        Text(choice.name)
+                        if let number = choice.number { Text(Addresses.format(number)) }
+                    }
+                }
+            } label: {
+                LineLabel(line: line)
+            }
+            .menuStyle(.button).menuIndicator(.hidden)
+            .buttonStyle(FilledButton(tone: .mist, height: 38, padding: 14, radius: 12))
+            .padding(.bottom, 7)
+            .help(L("Sends from \(line.name). Click to change"))
+            .accessibilityLabel(L("Sends from \(line.name). Click to change"))
+        } else if let slot = model.slot(for: conversation) {
+            Button { model.swapSIM(for: conversation) } label: { Text("SIM \(String(slot))") }
+                .buttonStyle(FilledButton(tone: .mist, height: 38, padding: 14, radius: 12))
+                .padding(.bottom, 7)
+                .help(L("Sends from \("SIM \(slot)"). Click to change"))
+        }
     }
 }

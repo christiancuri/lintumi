@@ -3,13 +3,14 @@ import Foundation
 
 /// What a ciphertext is, bound to it so the server cannot move it around.
 public enum EnvelopeKind: Sendable {
-    case message, contact, attachment
+    case message, contact, sim, attachment
     case command(CommandType, expiresAt: Int64)
 
     var text: String {
         switch self {
         case .message: "message"
         case .contact: "contact"
+        case .sim: "sim"
         case .attachment: "attachment"
         case let .command(type, expiresAt): "command:\(type.rawValue):\(expiresAt)"
         }

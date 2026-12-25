@@ -1,4 +1,5 @@
 import AppKit
+import LintumiKit
 import SwiftUI
 
 /// The colors of the design, light and dark. Teal is for people and actions, orange is only for codes.
@@ -20,6 +21,18 @@ enum Palette {
     static let codeInk = dynamic(0x9A3D00, 0xFFB27A)
     static let switchOff = dynamic(0x7C8D89, 0x52625F)
     static let danger = dynamic(0xA3261B, 0xFF9C8F)
+
+    /// Marks the glyph of a line, never its words.
+    static func sim(_ color: SIMColor) -> Color {
+        switch color {
+        case .blue: dynamic(0x2F6FDE, 0x7FA8F5)
+        case .violet: dynamic(0x7A4FD0, 0xB39AF0)
+        case .pink: dynamic(0xC23B7A, 0xF08DB8)
+        case .green: dynamic(0x3F7D3A, 0x8CC587)
+        case .gray: dynamic(0x5F6B76, 0xA3AEB8)
+        }
+    }
+
     // The same in both.
     static let brand = fixed(0x0B7A75)
     static let deepTeal = fixed(0x0B5E5A)

@@ -1,19 +1,94 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@, to SIM %@": {
+    "%@ could not send this text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, to SIM %2$@"
+            "value": "%@ could not send this text"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, para o SIM %2$@"
+            "value": "%@ não conseguiu enviar esta mensagem"
+          }
+        }
+      }
+    },
+    "%@ is no longer in the phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is no longer in the phone"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O chip %@ não está mais no celular"
+          }
+        }
+      }
+    },
+    "%@, to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, to %2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, para o %2$@"
+          }
+        }
+      }
+    },
+    "%lld new texts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new text"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new texts"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nova mensagem"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld novas mensagens"
+                }
+              }
+            }
           }
         }
       }
@@ -167,6 +242,23 @@
         }
       }
     },
+    "Allow it in System Settings, under Notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow it in System Settings, under Notifications"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita nos Ajustes do Sistema, em Notificações"
+          }
+        }
+      }
+    },
     "Allow lintumi in System Settings, under Login Items": {
       "extractionState": "manual",
       "localizations": {
@@ -214,6 +306,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arquivar conversa"
+          }
+        }
+      }
+    },
+    "Attachment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachment"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anexo"
           }
         }
       }
@@ -452,6 +561,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Códigos"
+          }
+        }
+      }
+    },
+    "Codes and links have their own card": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes and links have their own card"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Códigos e links têm um cartão próprio"
           }
         }
       }
@@ -1374,6 +1500,40 @@
         }
       }
     },
+    "Notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificações"
+          }
+        }
+      }
+    },
+    "Notify about new texts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify about new texts"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar sobre novas mensagens"
+          }
+        }
+      }
+    },
     "On the screen you are using, above the Dock": {
       "extractionState": "manual",
       "localizations": {
@@ -1438,6 +1598,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir link"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes do Sistema"
           }
         }
       }
@@ -1629,6 +1806,23 @@
         }
       }
     },
+    "Play a sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play a sound"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar um som"
+          }
+        }
+      }
+    },
     "Play a sound when a code arrives": {
       "extractionState": "manual",
       "localizations": {
@@ -1765,6 +1959,23 @@
         }
       }
     },
+    "Reply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder"
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -1884,6 +2095,23 @@
         }
       }
     },
+    "Send with %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send with %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar pelo %@"
+          }
+        }
+      }
+    },
     "Sending": {
       "extractionState": "manual",
       "localizations": {
@@ -1901,19 +2129,19 @@
         }
       }
     },
-    "Sends from SIM %@. Click to change": {
+    "Sends from %@. Click to change": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends from SIM %@. Click to change"
+            "value": "Sends from %@. Click to change"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envia pelo SIM %@. Clique para trocar"
+            "value": "Envia pelo %@. Clique para trocar"
           }
         }
       }
@@ -2050,6 +2278,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar códigos sobre outros apps"
+          }
+        }
+      }
+    },
+    "Show the text in the notification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the text in the notification"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar a mensagem na notificação"
           }
         }
       }
@@ -2237,6 +2482,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensagens, números e nomes são criptografados entre o celular e este Mac. Nosso servidor não consegue ler."
+          }
+        }
+      }
+    },
+    "That SIM is no longer in the phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That SIM is no longer in the phone"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse chip não está mais no celular"
           }
         }
       }
@@ -2734,6 +2996,40 @@
         }
       }
     },
+    "What you wrote is in the conversation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you wrote is in the conversation."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que você escreveu está na conversa."
+          }
+        }
+      }
+    },
+    "When off, it only says “New text”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When off, it only says “New text”"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligado, diz só “Nova mensagem”"
+          }
+        }
+      }
+    },
     "Where the pop-up shows": {
       "extractionState": "manual",
       "localizations": {
@@ -2849,6 +3145,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu celular desconectou este Mac. As mensagens não estão mais aqui."
+          }
+        }
+      }
+    },
+    "macOS is not letting lintumi notify you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is not letting lintumi notify you"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS não deixa o lintumi avisar você"
           }
         }
       }

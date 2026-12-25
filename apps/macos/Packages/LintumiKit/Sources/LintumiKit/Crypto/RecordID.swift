@@ -18,6 +18,9 @@ public enum RecordID {
     }
 
     public static func contactText(_ address: String) -> String { "contact|\(address)" }
+
+    /// `subscriptionID` is Android's number for the line.
+    public static func simText(installID: String, subscriptionID: String) -> String { "sim|\(installID)|\(subscriptionID)" }
 }
 
 /// What the QR code says.

@@ -7,10 +7,15 @@ struct PopupCard: View {
         case code(String), copied, link(URL), waiting
     }
 
+    /// Who it is from, or the explanation.
+    struct Source: Equatable {
+        var text: String
+        var rows = 1
+    }
+
     struct Content: Equatable {
         var kind: Kind
-        /// Who it is from, or the explanation.
-        var source: String
+        var source: Source
     }
 
     static let width: CGFloat = 360
@@ -38,7 +43,7 @@ struct PopupCard: View {
                     title(L("Sign-in link"))
                 case .waiting:
                     title(L("Not sent yet"))
-                    Text(content.source).font(.small).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(content.source.text).font(.small).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
@@ -56,7 +61,9 @@ struct PopupCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var source: some View { Text(content.source).font(.tiny).foregroundStyle(Palette.muted).lineLimit(1) }
+    private var source: some View {
+        Text(content.source.text).font(.tiny).foregroundStyle(Palette.muted).lineLimit(content.source.rows).fixedSize(horizontal: false, vertical: true)
+    }
 
     private func title(_ text: String) -> some View { Text(text).font(.system(size: 16, weight: .semibold)).lineLimit(1) }
 

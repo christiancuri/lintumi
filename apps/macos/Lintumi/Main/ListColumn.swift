@@ -72,13 +72,15 @@ struct ListColumn: View {
         rows(isEmpty: hits.isEmpty) {
             ForEach(hits) { hit in
                 Button { model.select(hit.id) } label: {
-                    ConversationRow(hit: hit, isSelected: model.selection == hit.id && !model.isWritingNew)
+                    ConversationRow(hit: hit, line: line(hit), isSelected: model.selection == hit.id && !model.isWritingNew)
                 }
                 .buttonStyle(.plain)
                 .contextMenu { ConversationMenu(model: model, conversation: hit.conversation) }
             }
         }
     }
+
+    private func line(_ hit: SearchHit) -> Line? { (hit.item ?? hit.conversation.last).flatMap(model.inbox.line) }
 
     private var codes: some View {
         let items = model.inbox.codes(since: Date().addingTimeInterval(-30 * 86_400)).filter { item in
@@ -174,6 +176,7 @@ extension InboxFilter {
 
 struct ConversationRow: View {
     let hit: SearchHit
+    let line: Line?
     let isSelected: Bool
 
     private var conversation: Conversation { hit.conversation }
@@ -185,6 +188,7 @@ struct ConversationRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(conversation.title).font(.system(size: 15, weight: conversation.unread > 0 ? .semibold : .medium))
                     Spacer(minLength: 0)
+                    if let line { LineGlyph(line: line) }
                     if let date = (hit.item ?? conversation.last)?.date {
                         Text(Times.short(date)).font(.tiny).foregroundStyle(conversation.unread > 0 ? Palette.teal : Palette.muted)
                     }

@@ -22,7 +22,7 @@ struct NewTextView: View {
             suggestions
             Composer(
                 text: Binding(get: { model.drafts["new"] ?? "" }, set: { model.drafts["new"] = $0 }),
-                prompt: L("Message"), sim: model.sim(for: nil), swapSIM: { model.swapSIM(for: nil) }, send: send
+                prompt: L("Message"), model: model, conversation: nil, send: send
             )
         }
         .onAppear { isTyping = model.recipients.isEmpty }

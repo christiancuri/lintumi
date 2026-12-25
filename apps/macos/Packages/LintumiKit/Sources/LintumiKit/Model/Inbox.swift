@@ -23,11 +23,15 @@ public struct ChatItem: Identifiable, Equatable, Sendable {
     public var body: String
     public var from: String?
     public var sim: Int?
+    /// The record of the line. Texts from before 0.4.0 do not have it.
+    public var simID: String?
     public var attachments: [Attachment]
     public var code: String?
     public var isUnread: Bool
     /// The command behind it, while there is no message.
     public var commandID: String?
+    /// The command that made it, also when there is a message.
+    public var originID: String?
     /// The phone was asked to delete it.
     public var isDeleting: Bool
 
@@ -50,7 +54,8 @@ public struct Conversation: Identifiable, Equatable, Sendable {
     public var canReply: Bool { !addresses.isEmpty && addresses.allSatisfy(Addresses.canReply) }
     public var isPerson: Bool { !addresses.isEmpty && addresses.allSatisfy(Addresses.isPhone) }
     public var isKnown: Bool { names.contains { $0 != nil } }
-    /// The SIM of the newest text that says which one it used.
+    /// The newest text that says which SIM it used.
+    public var lastWithSIM: ChatItem? { items.last { $0.sim != nil || $0.simID != nil } }
     public var sim: Int? { items.last { $0.sim != nil }?.sim }
 
     public var title: String {
@@ -73,6 +78,8 @@ public struct Person: Identifiable, Equatable, Sendable {
 public struct Inbox: Equatable, Sendable {
     public var conversations: [Conversation] = []
     public var people: [Person] = []
+    /// Every line the phone told us about. Empty with a phone up to 0.3.0.
+    public var lines: [Line] = []
     /// A SIM 2 was seen: the choice is worth showing.
     public var hasTwoSIMs = false
 

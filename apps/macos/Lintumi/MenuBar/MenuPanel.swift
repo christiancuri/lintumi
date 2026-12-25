@@ -62,7 +62,10 @@ struct MenuPanel: View {
         if recent.isEmpty { Text(L("Nothing here")).foregroundStyle(Palette.muted) }
         VStack(spacing: 0) {
             ForEach(recent) { hit in
-                Button { close(); model.open(hit.conversation) } label: { MenuRow(conversation: hit.conversation) }.buttonStyle(.plain)
+                Button { close(); model.open(hit.conversation) } label: {
+                    MenuRow(conversation: hit.conversation, line: model.inbox.line(of: hit.conversation))
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -76,6 +79,7 @@ struct MenuPanel: View {
 
 private struct MenuRow: View {
     let conversation: Conversation
+    let line: Line?
 
     var body: some View {
         HStack(spacing: 11) {
@@ -84,6 +88,7 @@ private struct MenuRow: View {
                 HStack(spacing: 8) {
                     Text(conversation.title).fontWeight(.semibold)
                     Spacer(minLength: 0)
+                    if let line { LineGlyph(line: line) }
                     if let date = conversation.last?.date { Text(Times.short(date)).font(.tiny).foregroundStyle(Palette.muted) }
                 }
                 if let last = conversation.last {

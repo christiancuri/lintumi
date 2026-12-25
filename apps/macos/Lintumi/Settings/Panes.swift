@@ -52,6 +52,34 @@ private struct UpdateButton: View {
     }
 }
 
+struct NotificationsPane: View {
+    let model: AppModel
+    @Bindable var preferences: Preferences
+
+    var body: some View {
+        Card {
+            if model.notificationAccess == .refused {
+                SettingRow(title: L("macOS is not letting lintumi notify you"), detail: L("Allow it in System Settings, under Notifications")) {
+                    Button(L("Open System Settings"), action: model.openNotificationSettings).buttonStyle(FilledButton()).fixedSize()
+                }
+            }
+            SwitchRow(title: L("Notify about new texts"), detail: L("Codes and links have their own card"), isOn: $preferences.notifiesTexts)
+            Group {
+                SwitchRow(
+                    title: L("Show the text in the notification"), detail: L("When off, it only says “New text”"), isOn: $preferences.showsNotificationText
+                )
+                SwitchRow(title: L("Play a sound"), isOn: $preferences.playsNotificationSound)
+            }
+            .disabled(!preferences.notifiesTexts)
+            .opacity(preferences.notifiesTexts ? 1 : 0.45)
+        }
+        .onChange(of: preferences.notifiesTexts) { model.askForNotifications() }
+        .onAppear { model.checkNotificationAccess() }
+        // Back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.checkNotificationAccess() }
+    }
+}
+
 struct CodesPane: View {
     let model: AppModel
     @Bindable var preferences: Preferences
@@ -94,7 +122,7 @@ struct CodesPane: View {
 
     /// The real card with a made-up code. Its button copies nothing.
     private func tryIt() {
-        let source = model.source(L("Example"), sim: 1)
+        let source = model.source(L("Example"), sim: 1, line: model.line(for: nil))
         if preferences.playsSound { CodeSound.play() }
         model.popup.show(PopupCard.Content(kind: .code("123456"), source: source), preferences) {
             model.popup.show(model.copiedCard(source), preferences, duration: 3)

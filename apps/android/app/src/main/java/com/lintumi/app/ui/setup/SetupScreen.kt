@@ -1,8 +1,5 @@
 package com.lintumi.app.ui.setup
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
@@ -27,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Inbox
@@ -100,7 +96,6 @@ fun SetupScreen(onDone: () -> Unit) {
                 askedAt = SystemClock.elapsedRealtime()
                 permissions.launch(phone.missing(context, next))
             }
-            SetupStep.Background -> context.askToRunInBackground()
             null -> onDone()
         }
     }
@@ -121,7 +116,6 @@ fun SetupScreen(onDone: () -> Unit) {
                         SetupStep.Notifications ->
                             StepRow(Icons.Outlined.Notifications, R.string.setup_notifications, R.string.setup_notifications_text, done)
                         SetupStep.Contacts -> StepRow(Icons.Outlined.Contacts, R.string.setup_contacts, R.string.setup_contacts_text, done)
-                        SetupStep.Background -> StepRow(Icons.Outlined.Bolt, R.string.setup_background, R.string.setup_background_text, done)
                     }
                 }
                 Text(
@@ -137,7 +131,6 @@ fun SetupScreen(onDone: () -> Unit) {
                         SetupStep.Sms -> R.string.setup_action_sms
                         SetupStep.Notifications -> R.string.setup_action_notifications
                         SetupStep.Contacts -> R.string.setup_action_contacts
-                        SetupStep.Background -> R.string.setup_action_background
                         null -> R.string.setup_action_finish
                     },
                 ),
@@ -197,14 +190,4 @@ private fun StepRow(icon: ImageVector, title: Int, text: Int, done: Boolean) {
         }
     }
     HorizontalDivider(color = colors.border)
-}
-
-/** Sending what the web asks for is the core of the app, and Doze would hold it back. */
-@SuppressLint("BatteryLife")
-private fun Context.askToRunInBackground() {
-    try {
-        startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri()))
-    } catch (_: ActivityNotFoundException) {
-        open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-    }
 }

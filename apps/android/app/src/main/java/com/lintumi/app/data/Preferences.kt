@@ -10,9 +10,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lintumi.app.BuildConfig
 import com.lintumi.app.core.AppSettings
+import com.lintumi.app.core.Consent
 import com.lintumi.app.core.SettingsRepository
 import com.lintumi.app.core.ThemeMode
 import com.lintumi.app.crypto.KeyBundle
+import com.lintumi.app.sync.PushState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -36,24 +38,29 @@ class StoredSettings(context: Context) : SettingsRepository {
             it[SETUP] = next.setupDone
             it[HISTORY] = next.historyDays
             it[SERVER] = next.serverUrl
+            it[CONSENT_TEXT] = next.consent.version
+            it[CONSENT_AGREED] = next.consent.agreed
             state.value = next
         }
     }
 
-    private fun Preferences.toSettings() = AppSettings(
-        theme = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.System,
-        setupDone = this[SETUP] ?: false,
-        historyDays = this[HISTORY] ?: 90,
-        serverUrl = this[SERVER]?.takeIf { it.isNotBlank() } ?: BuildConfig.DEFAULT_SERVER_URL,
-    )
-
-    private companion object {
-        val THEME = stringPreferencesKey("theme")
-        val SETUP = booleanPreferencesKey("setup_done")
-        val HISTORY = intPreferencesKey("history_days")
-        val SERVER = stringPreferencesKey("server_url")
-    }
 }
+
+private val THEME = stringPreferencesKey("theme")
+private val SETUP = booleanPreferencesKey("setup_done")
+private val HISTORY = intPreferencesKey("history_days")
+private val SERVER = stringPreferencesKey("server_url")
+private val CONSENT_TEXT = intPreferencesKey("consent_version")
+private val CONSENT_AGREED = booleanPreferencesKey("consent_agreed")
+
+internal fun Preferences.toSettings() = AppSettings(
+    theme = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.System,
+    setupDone = this[SETUP] ?: false,
+    historyDays = this[HISTORY] ?: 90,
+    serverUrl = this[SERVER]?.takeIf { it.isNotBlank() } ?: BuildConfig.DEFAULT_SERVER_URL,
+    // Nobody up to 0.3.0 was asked, so they are asked once after the update.
+    consent = Consent(this[CONSENT_TEXT] ?: 0, this[CONSENT_AGREED] ?: false),
+)
 
 /** What must survive a restart and must not be readable outside the app. */
 @Serializable
@@ -70,6 +77,9 @@ data class Secrets(
     val rotationPending: Boolean = false,
     /** Device id to the public key read from its QR code. Keys the server reports are never trusted. */
     val deviceKeys: Map<String, String> = emptyMap(),
+    /** A browser or a computer is linked, as the server last said. Null until it was asked. */
+    val linked: Boolean? = null,
+    val push: PushState = PushState(),
 )
 
 class SecretStore(context: Context) {

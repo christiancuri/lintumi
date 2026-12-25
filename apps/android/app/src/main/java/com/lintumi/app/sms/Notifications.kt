@@ -36,9 +36,8 @@ class Notifications(private val context: Context) {
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             },
         )
-        system.createNotificationChannel(
-            NotificationChannel(CONNECTION, context.getString(R.string.notify_channel_connection), NotificationManager.IMPORTANCE_MIN),
-        )
+        // Up to 0.3.0 it held a permanent notification.
+        system.deleteNotificationChannel("connection")
     }
 
     @SuppressLint("MissingPermission")
@@ -88,16 +87,6 @@ class Notifications(private val context: Context) {
         manager.cancel(TAG, threadId.toInt())
     }
 
-    fun connection() = NotificationCompat.Builder(context, CONNECTION)
-        .setSmallIcon(R.drawable.ic_stat_lintumi)
-        .setContentTitle(context.getString(R.string.notify_connected))
-        .setPriority(NotificationCompat.PRIORITY_MIN)
-        .setOngoing(true)
-        .setContentIntent(
-            PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
-        )
-        .build()
-
     private fun action(name: String, threadId: Long, mutable: Boolean = false, extras: Intent.() -> Unit = {}): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).setAction(name)
             .setData("lintumi-thread://$threadId".toUri()).apply(extras)
@@ -108,7 +97,6 @@ class Notifications(private val context: Context) {
 
     companion object {
         const val MESSAGES = "messages"
-        const val CONNECTION = "connection"
         const val OPEN = "com.lintumi.app.OPEN"
         const val COPY = "com.lintumi.app.COPY"
         const val REPLY = "com.lintumi.app.REPLY"

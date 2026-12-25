@@ -1,90 +1,30 @@
 package com.lintumi.app.sync
 
-import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.IBinder
-import android.util.Log
-import androidx.core.app.ServiceCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.lintumi.app.container
 import com.lintumi.app.sms.async
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.util.concurrent.TimeUnit
 
-/** Keeps the event stream open so a text typed on another device leaves within a second. */
-class ConnectionService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var started = false
-
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, container.notifications.connection(), type)
-        if (!container.remote.signedIn) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        if (!started) {
-            started = true
-            scope.launch { stream() }
-            scope.launch { container.messages.changes.collect { quietly { container.remote.syncNow() } } }
-        }
-        return START_STICKY
-    }
-
-    private suspend fun stream() {
-        var wait = 1_000L
-        while (scope.isActive && container.remote.signedIn) {
-            quietly {
-                runInterruptible(Dispatchers.IO) {
-                    container.api.listen(
-                        onOpen = { wait = 1_000L; container.remote.trigger() },
-                        onEvent = { event -> if (event == "change") scope.launch { quietly { container.remote.commandsNow() } } },
-                    )
-                }
-            }
-            delay(wait)
-            wait = (wait * 2).coerceAtMost(60_000L)
-        }
-        stopSelf()
-    }
-
-    override fun onDestroy() = scope.cancel()
-
-    companion object {
-        private const val NOTIFICATION = 1
-
-        fun update(context: Context) {
-            val intent = Intent(context, ConnectionService::class.java)
-            if (!context.container.remote.signedIn) {
-                context.stopService(intent)
-                WorkManager.getInstance(context).cancelUniqueWork(SyncWorker.PERIODIC)
-                return
-            }
-            SyncWorker.schedule(context)
-            // Android refuses this from the background; the periodic job still syncs then.
-            runCatching { context.startForegroundService(intent) }.onFailure { Log.w("lintumi", "Service: ${it.javaClass.simpleName}") }
-        }
+/** What reaches the phone while the app is closed: the periodic job, and wake-ups from the server. The gate decides. */
+object Background {
+    fun update(context: Context) {
+        val container = context.container
+        if (container.remote.gate.pending) SyncWorker.schedule(context) else SyncWorker.cancel(context)
+        container.scope.launch { quietly { container.push.settle() } }
     }
 }
 
@@ -96,7 +36,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     companion object {
-        const val PERIODIC = "sync"
+        private const val PERIODIC = "sync"
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedule(context: Context) {
@@ -104,15 +44,25 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, work)
         }
 
-        fun once(context: Context) {
-            val work = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()
-            WorkManager.getInstance(context).enqueueUniqueWork("sync-now", ExistingWorkPolicy.REPLACE, work)
+        fun cancel(context: Context) { WorkManager.getInstance(context).cancelUniqueWork(PERIODIC) }
+
+        /** After a change on this phone. */
+        fun once(context: Context) = soon(context, "sync-now")
+
+        /** Apart from [once], so a new text does not stop the work of a wake-up. */
+        fun wake(context: Context) = soon(context, "wake")
+
+        private fun soon(context: Context, name: String) {
+            val work = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online)
+            // Before Android 12 this would need a foreground service, with its notification.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) work.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            WorkManager.getInstance(context).enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, work.build())
         }
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = async(context) {
-        if (it.remote.signedIn) ConnectionService.update(context.applicationContext)
+        if (it.remote.signedIn) Background.update(context.applicationContext)
     }
 }

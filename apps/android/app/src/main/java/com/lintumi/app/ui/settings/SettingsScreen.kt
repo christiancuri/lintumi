@@ -34,6 +34,7 @@ import com.lintumi.app.ui.components.BackBar
 import com.lintumi.app.ui.components.ConfirmDialog
 import com.lintumi.app.ui.components.DangerText
 import com.lintumi.app.ui.components.ScreenTitle
+import com.lintumi.app.ui.components.open
 import com.lintumi.app.ui.runCatchingApp
 import com.lintumi.app.ui.theme.LintumiTheme
 import kotlinx.coroutines.flow.update
@@ -89,11 +90,12 @@ fun SettingsScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit, onLi
             error?.let { DangerText(stringResource(it), Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
 
             SectionTitle(stringResource(R.string.settings_about))
+            val privacy = stringResource(R.string.privacy_policy_url)
+            val terms = stringResource(R.string.terms_url)
+            SettingRow(stringResource(R.string.privacy_policy)) { links.open(privacy) }
+            SettingRow(stringResource(R.string.terms)) { links.open(terms) }
             SettingRow(stringResource(R.string.licenses), onClick = onLicenses)
-            SettingRow(stringResource(R.string.source_code)) {
-                // A phone without a browser has nowhere to open this.
-                runCatching { links.openUri(BuildConfig.SOURCE_URL) }
-            }
+            SettingRow(stringResource(R.string.source_code)) { links.open(BuildConfig.SOURCE_URL) }
             Text(
                 stringResource(R.string.version, BuildConfig.VERSION_NAME), Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
                 style = MaterialTheme.typography.bodySmall, color = LintumiTheme.colors.muted,

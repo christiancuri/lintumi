@@ -68,8 +68,10 @@ import com.lintumi.app.ui.theme.LintumiTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun DevicesScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit) {
-    val remote = LocalServices.current.remote
+fun DevicesScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit, onConsent: () -> Unit) {
+    val services = LocalServices.current
+    val remote = services.remote
+    val settings by services.settings.settings.collectAsStateWithLifecycle()
     val account by remote.account.collectAsStateWithLifecycle()
     val devices by remote.devices.collectAsStateWithLifecycle()
     val lastSync by remote.lastSyncAt.collectAsStateWithLifecycle()
@@ -77,6 +79,7 @@ fun DevicesScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit) {
     val now = rememberNow()
     val times = rememberTimes()
     val signedIn = account is AccountState.SignedIn
+    val consented = settings.consent.given
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     var pairing by remember { mutableStateOf<PairingRequest?>(null) }
@@ -119,13 +122,20 @@ fun DevicesScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit) {
                 if (linked.isEmpty()) {
                     Text(stringResource(R.string.devices_empty), Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.titleMedium)
                 }
-                LastSync(lastSync, now, times, enabled = !busy) { run { remote.syncNow() } }
+                if (!consented) {
+                    Text(stringResource(R.string.sync_off_title), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.sync_off_text), style = MaterialTheme.typography.bodySmall, color = LintumiTheme.colors.muted)
+                } else if (linked.isNotEmpty()) {
+                    LastSync(lastSync, now, times, enabled = !busy) { run { remote.syncNow() } }
+                }
             }
             EncryptedCard(Modifier.padding(top = 20.dp))
         }
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             error?.let { DangerText(stringResource(it), Modifier.padding(bottom = 4.dp)) }
-            if (signedIn) {
+            if (signedIn && !consented) {
+                PrimaryButton(stringResource(R.string.sync_off_action), onConsent)
+            } else if (signedIn) {
                 PrimaryButton(
                     stringResource(R.string.link_device),
                     {

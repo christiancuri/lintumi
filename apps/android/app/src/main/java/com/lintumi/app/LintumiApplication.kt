@@ -2,10 +2,15 @@ package com.lintumi.app
 
 import android.app.Application
 import android.content.Context
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.lintumi.app.core.MessageKind
 import com.lintumi.app.core.Services
 import com.lintumi.app.data.Api
 import com.lintumi.app.data.LocalDb
+import com.lintumi.app.data.PushTokenIn
 import com.lintumi.app.data.SecretStore
 import com.lintumi.app.data.StoredSettings
 import com.lintumi.app.mms.AospMmsTransport
@@ -16,7 +21,10 @@ import com.lintumi.app.sms.RescueBox
 import com.lintumi.app.sms.SmsStore
 import com.lintumi.app.sms.SystemMessageRepository
 import com.lintumi.app.sms.SystemMessageSender
-import com.lintumi.app.sync.ConnectionService
+import com.lintumi.app.sync.Background
+import com.lintumi.app.sync.FirebaseTokens
+import com.lintumi.app.sync.Live
+import com.lintumi.app.sync.Push
 import com.lintumi.app.sync.Remote
 import com.lintumi.app.sync.SyncEngine
 import com.lintumi.app.sync.SyncWorker
@@ -24,6 +32,9 @@ import com.lintumi.app.sync.quietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class LintumiApplication : Application() {
@@ -34,7 +45,18 @@ class LintumiApplication : Application() {
         container.notifications.createChannels()
         container.scope.launch {
             container.recover()
-            if (container.remote.signedIn) ConnectionService.update(this@LintumiApplication)
+            // Also signed out: a token that could not be deleted then is deleted now.
+            Background.update(this@LintumiApplication)
+        }
+        ProcessLifecycleOwner.get().run {
+            lifecycleScope.launch(Dispatchers.Default) { repeatOnLifecycle(Lifecycle.State.STARTED) { container.live.run() } }
+        }
+        // An answer on the consent screen starts or stops sync at once.
+        container.scope.launch {
+            container.settings.settings.map { it.consent.given }.distinctUntilChanged().drop(1).collect {
+                container.remote.settle()
+                container.remote.trigger()
+            }
         }
     }
 }
@@ -50,21 +72,33 @@ class AppContainer(private val app: Application) : Services {
     val notifications = Notifications(app)
     private val contacts = Contacts(app)
     private val addresses = Addresses(app)
-    override val messages = SystemMessageRepository(app, store, contacts, addresses, notifications, scope)
+    override val messages = SystemMessageRepository(app, store, contacts, addresses, notifications, scope) { onChanged() }
     val mms by lazy { AospMmsTransport(app, { row, _ -> onReceived(MessageKind.Mms, row) }, { onChanged() }) }
     override val sender = SystemMessageSender(app, store, { mms }) { slot ->
         messages.sims().firstOrNull { it.slot == slot }?.subscriptionId
     }
     private val secrets = SecretStore(app)
     private val db = LocalDb(app)
+    private val tokens = FirebaseTokens(app)
     val api: Api = Api(secrets, { settings.settings.value.serverUrl }, onSignedOut = { remote.forget() })
-    private val engine = SyncEngine(app, api, secrets, db, store, contacts, addresses, sender) { settings.settings.value.historyDays }
-    override val remote: Remote = Remote(app, scope, api, secrets, db, engine)
+    private val engine = SyncEngine(
+        app, api, secrets, db, store, contacts, addresses, sender,
+        historyDays = { settings.settings.value.historyDays }, mayUpload = { remote.gate.open },
+    )
+    val push: Push = Push(
+        tokens, open = { remote.gate.open }, read = { secrets.value.push }, write = { next -> secrets.update { it.copy(push = next) } },
+        send = { api.run("PUT", "/devices/me/push", PushTokenIn(it)) },
+    )
+    override val remote: Remote = Remote(app, scope, api, secrets, db, engine, push) { settings.settings.value.consent.given }
+    val live = Live(remote, api, messages.changes)
+
+    init { if (secrets.value.push.on) tokens.start() }
 
     /** Finishes what a crash, a reboot or a full disk interrupted. */
     suspend fun recover() {
-        rescue.flush().forEach { onReceived(MessageKind.Sms, it) }
+        // Without the role the system drops what is written to the store.
         if (!store.isDefaultApp) return
+        rescue.flush().forEach { onReceived(MessageKind.Sms, it) }
         for ((file, pdu, subscription) in rescue.pushes()) {
             if (quietly { mms.onPush(pdu, subscription) }) file.delete()
         }
@@ -81,7 +115,7 @@ class AppContainer(private val app: Application) : Services {
 
     fun onChanged() {
         messages.nudge()
-        if (remote.signedIn) {
+        if (remote.gate.open) {
             remote.trigger()
             // Also covers the process being stopped before the upload ends.
             SyncWorker.once(app)

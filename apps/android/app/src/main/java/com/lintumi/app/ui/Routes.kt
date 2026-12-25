@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
     val focus: String = "",
 )
 @Serializable internal data object DevicesRoute
+@Serializable internal data object ConsentRoute
 @Serializable internal data class AuthRoute(val register: Boolean)
 @Serializable internal data object SettingsRoute
 @Serializable internal data object LicensesRoute

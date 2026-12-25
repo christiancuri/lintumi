@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.lintumi.app.sms.Notifications
-import com.lintumi.app.sync.ConnectionService
+import com.lintumi.app.sync.Background
 import com.lintumi.app.ui.ComposeRequest
 import com.lintumi.app.ui.LintumiRoot
 import com.lintumi.app.ui.settings.AppLanguage
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // A permission or the SMS role may have just been granted in the system settings.
         container.messages.nudge()
-        if (container.remote.signedIn) ConnectionService.update(this)
+        if (container.remote.signedIn) Background.update(this)
     }
 
     private fun read(intent: Intent) {

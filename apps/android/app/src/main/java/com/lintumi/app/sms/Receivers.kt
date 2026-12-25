@@ -74,6 +74,8 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val action = intent.action
         async(context) { container ->
             val store = container.store
+            // Another app took the role in the meantime: the texts are no longer ours to read or change.
+            if (!store.isDefaultApp) return@async
             if (action == SENT) {
                 val failed = store.message(MessageKind.Sms, rowId)?.status == com.lintumi.app.core.MessageStatus.Failed
                 if (!ok) store.setOutgoing(rowId, Sms.MESSAGE_TYPE_FAILED, Sms.STATUS_FAILED)

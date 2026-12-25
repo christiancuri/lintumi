@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.lintumi.app.core.Consent
 import com.lintumi.app.core.ThemeMode
 import com.lintumi.app.preview.FakeServices
 import com.lintumi.app.ui.ComposeRequest
@@ -30,8 +31,8 @@ import com.lintumi.app.ui.setup.SetupStep
 /**
  * The whole UI over invented data, for screenshots. Nothing here reads or sends a real text.
  *
- * Extras: screen = inbox (default), setup, chat, code, group, failed, download, new, devices, auth, settings, licenses;
- * theme = system, light, dark; lang = en, pt-BR; signedIn = true (default) or false.
+ * Extras: screen = inbox (default), consent, setup, notdefault, chat, code, group, failed, download, new, devices, auth, settings, licenses;
+ * theme = system, light, dark; lang = en, pt-BR; signedIn = true (default) or false; consented = true (default) or false, as after "Not now".
  */
 class PreviewActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -59,14 +60,15 @@ class PreviewActivity : ComponentActivity() {
         }
         val services = FakeServices(
             this, resources.configuration.locales[0].language == "pt", theme,
-            signedIn = intent.getBooleanExtra("signedIn", true), setupDone = screen != "setup",
+            signedIn = intent.getBooleanExtra("signedIn", true), setupDone = screen != "setup" && screen != "consent",
+            consent = if (screen == "consent") Consent() else Consent.answer(intent.getBooleanExtra("consented", true)),
         )
         val drafts = DraftStore(this, "preview-drafts")
-        val phone = FakePhone(ready = screen != "setup")
+        val phone = FakePhone(ready = screen !in setOf("consent", "setup", "notdefault"))
         setContent {
             CompositionLocalProvider(LocalPhoneSetup provides phone) {
                 when (screen) {
-                    "devices" -> LintumiProviders(services, drafts) { DevicesScreen(::finish, {}) }
+                    "devices" -> LintumiProviders(services, drafts) { DevicesScreen(::finish, {}, {}) }
                     "auth" -> LintumiProviders(services, drafts) { AuthScreen(true, ::finish, ::finish) }
                     "settings" -> LintumiProviders(services, drafts) { SettingsScreen(::finish, {}, {}) }
                     "licenses" -> LintumiProviders(services, drafts) { LicensesScreen(::finish) }
@@ -96,5 +98,4 @@ class PreviewActivity : ComponentActivity() {
 private class FakePhone(private val ready: Boolean) : PhoneSetup {
     override fun isDefaultSms(context: Context) = ready
     override fun missing(context: Context, step: SetupStep) = emptyArray<String>()
-    override fun runsInBackground(context: Context) = ready
 }

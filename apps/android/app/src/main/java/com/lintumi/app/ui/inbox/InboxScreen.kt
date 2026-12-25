@@ -94,6 +94,21 @@ fun InboxScreen(
     onSettings: () -> Unit,
 ) {
     val messages = LocalServices.current.messages
+    val context = LocalContext.current
+    val phone = LocalPhoneSetup.current
+    var isDefault by remember { mutableStateOf(phone.isDefaultSms(context)) }
+    LifecycleResumeEffect(phone) {
+        isDefault = phone.isDefaultSms(context)
+        onPauseOrDispose {}
+    }
+    if (!isDefault) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            TopRow(onDevices, onSettings)
+            NotDefaultCard { isDefault = phone.isDefaultSms(context) }
+        }
+        return
+    }
+
     val scope = rememberCoroutineScope()
     val conversations by messages.conversations.collectAsStateWithLifecycle()
     val drafts by LocalDrafts.current.drafts.collectAsStateWithLifecycle()
@@ -120,7 +135,6 @@ fun InboxScreen(
             val list = conversations
             if (!searching) {
                 Filters(filter) { filter = it }
-                NotDefaultCard()
                 list?.firstOrNull { it.last.hasFreshCode(now) }?.let { FreshCodeCard(it, now, times) }
             }
             val row: @Composable (Conversation, Message, String) -> Unit = { conversation, message, focus ->
@@ -270,19 +284,11 @@ private fun FreshCodeCard(conversation: Conversation, now: Long, times: Times) {
     }
 }
 
-/** Shown when another app took the SMS role, because texts then stop arriving here. */
+/** Stands in for the texts when another app took the SMS role: they stop arriving here, and lintumi stops reading them. */
 @Composable
-private fun NotDefaultCard() {
-    val context = LocalContext.current
-    val phone = LocalPhoneSetup.current
+private fun NotDefaultCard(onResult: () -> Unit) {
     val colors = LintumiTheme.colors
-    var isDefault by remember { mutableStateOf(true) }
-    LifecycleResumeEffect(phone) {
-        isDefault = phone.isDefaultSms(context)
-        onPauseOrDispose {}
-    }
-    val request = rememberSmsRoleRequest { isDefault = phone.isDefaultSms(context) }
-    if (isDefault) return
+    val request = rememberSmsRoleRequest(onResult)
     Column(
         Modifier
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)

@@ -20,7 +20,6 @@ class SetupStateTest {
     fun `skipped steps are passed over until nothing is left`() {
         val state = SetupState(setOf(SetupStep.Sms, SetupStep.Contacts))
         assertEquals(SetupStep.Notifications, state.next(emptySet()))
-        assertEquals(SetupStep.Background, state.next(setOf(SetupStep.Notifications)))
-        assertEquals(null, state.next(setOf(SetupStep.Notifications, SetupStep.Background)))
+        assertEquals(null, state.next(setOf(SetupStep.Notifications)))
     }
 }

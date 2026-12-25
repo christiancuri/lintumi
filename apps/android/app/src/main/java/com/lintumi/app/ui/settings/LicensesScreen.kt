@@ -41,6 +41,7 @@ private val Licenses = listOf(
     License("AndroidX, Jetpack Compose, Material Icons", APACHE, "https://www.apache.org/licenses/LICENSE-2.0"),
     License("Kotlin, kotlinx.coroutines, kotlinx.serialization", APACHE, "https://www.apache.org/licenses/LICENSE-2.0"),
     License("OkHttp, Okio", APACHE, "https://www.apache.org/licenses/LICENSE-2.0"),
+    License("Firebase Cloud Messaging", APACHE, "https://www.apache.org/licenses/LICENSE-2.0"),
     License("Google Play services, Google Identity", "Android SDK License", "https://developer.android.com/studio/terms.html"),
     License("ZXing, ZXing Android Embedded", APACHE, "https://www.apache.org/licenses/LICENSE-2.0"),
 )

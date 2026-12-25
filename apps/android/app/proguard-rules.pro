@@ -12,8 +12,6 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep,includedescriptorclasses class com.lintumi.app.**$$serializer { *; }
-# Type-safe navigation routes are looked up by their serializer.
--keep @kotlinx.serialization.Serializable class com.lintumi.app.ui.navigation.** { *; }
 
 # OkHttp optional platform integrations.
 -dontwarn org.conscrypt.**

@@ -15,6 +15,9 @@ local.properties
 .DS_Store
 /.sc
 
+# The Firebase client file
+google-services.json
+
 # Signing material never belongs in the repository
 *.jks
 *.keystore

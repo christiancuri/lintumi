@@ -37,6 +37,7 @@ import com.lintumi.app.ui.components.BackBar
 import com.lintumi.app.ui.components.DangerText
 import com.lintumi.app.ui.components.FormField
 import com.lintumi.app.ui.components.GoogleButton
+import com.lintumi.app.ui.components.LegalLinks
 import com.lintumi.app.ui.components.PasswordField
 import com.lintumi.app.ui.components.PrimaryButton
 import com.lintumi.app.ui.components.ScreenTitle
@@ -116,6 +117,7 @@ fun AuthScreen(register: Boolean, onBack: () -> Unit, onSignedIn: () -> Unit) {
                     style = MaterialTheme.typography.labelLarge, color = LintumiTheme.colors.primary,
                 )
             }
+            LegalLinks()
         }
     }
 }

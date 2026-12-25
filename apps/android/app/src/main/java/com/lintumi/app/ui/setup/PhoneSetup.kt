@@ -5,14 +5,12 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.PowerManager
 import androidx.core.content.ContextCompat
 
 /** What the phone already allows. Asked again every time the screen comes back. */
 interface PhoneSetup {
     fun isDefaultSms(context: Context): Boolean
     fun missing(context: Context, step: SetupStep): Array<String>
-    fun runsInBackground(context: Context): Boolean
 }
 
 object SystemPhoneSetup : PhoneSetup {
@@ -28,12 +26,9 @@ object SystemPhoneSetup : PhoneSetup {
         )
         else -> emptyList()
     }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }.toTypedArray()
-
-    override fun runsInBackground(context: Context): Boolean =
-        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 }
 
-enum class SetupStep(val required: Boolean = false) { Sms(required = true), Notifications, Contacts, Background }
+enum class SetupStep(val required: Boolean = false) { Sms(required = true), Notifications, Contacts }
 
 data class SetupState(val done: Set<SetupStep>) {
     /**
@@ -53,6 +48,5 @@ fun PhoneSetup.read(context: Context) = SetupState(
         if (isDefaultSms(context)) add(SetupStep.Sms)
         if (missing(context, SetupStep.Notifications).isEmpty()) add(SetupStep.Notifications)
         if (missing(context, SetupStep.Contacts).isEmpty()) add(SetupStep.Contacts)
-        if (runsInBackground(context)) add(SetupStep.Background)
     },
 )

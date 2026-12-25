@@ -60,11 +60,25 @@ interface RemoteAccess {
 enum class ThemeMode { System, Light, Dark }
 enum class Language(val tag: String?) { System(null), English("en"), Portuguese("pt-BR") }
 
+/** Raise it when the consent screen says something new, so everyone is asked again. */
+const val CONSENT_VERSION = 1
+
+/** The answer on the consent screen, and the version of the text it was given to. 0 is no answer. */
+data class Consent(val version: Int = 0, val agreed: Boolean = false) {
+    val answered: Boolean get() = version == CONSENT_VERSION
+    val given: Boolean get() = answered && agreed
+
+    companion object {
+        fun answer(agreed: Boolean) = Consent(CONSENT_VERSION, agreed)
+    }
+}
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.System,
     val setupDone: Boolean = false,
     val historyDays: Int = 90,
     val serverUrl: String = "",
+    val consent: Consent = Consent(),
 )
 
 interface SettingsRepository {

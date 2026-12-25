@@ -19,12 +19,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.lintumi.app.core.Consent
 import com.lintumi.app.core.Services
 import com.lintumi.app.ui.components.SystemBarIcons
 import com.lintumi.app.ui.compose.NewTextScreen
@@ -34,6 +36,7 @@ import com.lintumi.app.ui.devices.DevicesScreen
 import com.lintumi.app.ui.inbox.InboxScreen
 import com.lintumi.app.ui.settings.LicensesScreen
 import com.lintumi.app.ui.settings.SettingsScreen
+import com.lintumi.app.ui.setup.ConsentScreen
 import com.lintumi.app.ui.setup.PhoneSetup
 import com.lintumi.app.ui.setup.SetupScreen
 import com.lintumi.app.ui.setup.SystemPhoneSetup
@@ -82,9 +85,20 @@ fun LintumiProviders(services: Services, drafts: DraftStore, content: @Composabl
 @Composable
 private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: () -> Unit) {
     val services = LocalServices.current
+    val phone = LocalPhoneSetup.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val handled by rememberUpdatedState(onHandled)
     val settings by services.settings.settings.collectAsStateWithLifecycle()
+    fun answer(agreed: Boolean) {
+        scope.launch { services.settings.update { it.copy(consent = Consent.answer(agreed)) } }
+    }
+    // Outside the navigation, whose saved state could bring back another screen after an update.
+    if (!settings.consent.answered) {
+        ConsentScreen(::answer)
+        return
+    }
+
     val nav = rememberNavController()
     val start: Any = remember { if (settings.setupDone) InboxRoute else SetupRoute }
 
@@ -97,6 +111,8 @@ private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: (
     LaunchedEffect(openThread, compose, settings.setupDone) {
         if (!settings.setupDone || (openThread == null && compose == null)) return@LaunchedEffect
         val target: Any = when {
+            // The inbox says how to make lintumi the SMS app again.
+            !phone.isDefaultSms(context) -> InboxRoute
             openThread != null -> ThreadRoute(openThread)
             compose!!.addresses.isEmpty() -> NewTextRoute(compose.body)
             else -> try {
@@ -104,7 +120,7 @@ private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: (
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Not the SMS app yet, or a bad address: the inbox explains the first case.
+                // A bad address.
                 null
             } ?: InboxRoute
         }
@@ -149,10 +165,18 @@ private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: (
         }
         composable<ThreadRoute> { entry -> ConversationScreen(entry.toRoute(), onBack = { nav.navigateUp() }) }
         composable<DevicesRoute> {
-            DevicesScreen(onBack = { nav.navigateUp() }, onAuth = { register -> nav.navigate(AuthRoute(register)) })
+            DevicesScreen(onBack = { nav.navigateUp() }, onAuth = { register -> nav.navigate(AuthRoute(register)) }, onConsent = { nav.navigate(ConsentRoute) })
+        }
+        composable<ConsentRoute> {
+            ConsentScreen(onAnswer = { answer(it); nav.navigateUp() }, onBack = { nav.navigateUp() })
         }
         composable<AuthRoute> { entry ->
-            AuthScreen(entry.toRoute<AuthRoute>().register, onBack = { nav.navigateUp() }, onSignedIn = { nav.navigateUp() })
+            // An account is only for sending texts to other devices, so whoever said no is asked again first.
+            if (settings.consent.given) {
+                AuthScreen(entry.toRoute<AuthRoute>().register, onBack = { nav.navigateUp() }, onSignedIn = { nav.navigateUp() })
+            } else {
+                ConsentScreen(onAnswer = { agreed -> answer(agreed); if (!agreed) nav.navigateUp() }, onBack = { nav.navigateUp() })
+            }
         }
         composable<SettingsRoute> {
             SettingsScreen(
@@ -162,5 +186,12 @@ private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: (
             )
         }
         composable<LicensesRoute> { LicensesScreen(onBack = { nav.navigateUp() }) }
+    }
+    // Texts are not shown without the SMS role. The inbox says how to get it back.
+    LifecycleResumeEffect(phone) {
+        val shown = nav.currentDestination
+        val withTexts = shown?.hasRoute<ThreadRoute>() == true || shown?.hasRoute<NewTextRoute>() == true
+        if (withTexts && !phone.isDefaultSms(context)) nav.popBackStack(InboxRoute, inclusive = false)
+        onPauseOrDispose {}
     }
 }

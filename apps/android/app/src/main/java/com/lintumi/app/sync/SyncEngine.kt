@@ -50,6 +50,12 @@ private val PayloadJson = Json { explicitNulls = true }
 @Serializable data class ReadPayload(val conversationId: String, val upTo: Long)
 @Serializable data class DeletePayload(val messageIds: List<String>? = null, val conversationId: String? = null)
 
+/**
+ * The command has moved on, or the server removed it: nobody waits for this report, so sync goes on. "accepted" is
+ * different: it asks whether the text may still go out.
+ */
+internal fun isLateReport(state: String, code: String) = state != "accepted" && code in setOf("invalid_transition", "not_found")
+
 /** Mirrors the phone's messages to the server, encrypted, and carries out what linked devices ask for. */
 class SyncEngine(
     private val context: Context,
@@ -61,6 +67,7 @@ class SyncEngine(
     private val addresses: Addresses,
     private val sender: SystemMessageSender,
     private val historyDays: () -> Int,
+    private val mayUpload: () -> Boolean,
 ) {
     // Commands do not wait for a long upload: a text typed on the web leaves at once.
     private val uploads = Mutex()
@@ -69,11 +76,14 @@ class SyncEngine(
     suspend fun upload() = uploads.withLock {
         withContext(Dispatchers.IO) {
             val bundle = secrets.value.bundle ?: return@withContext
+            if (!mayUpload()) return@withContext
             // Without the role the store may look empty, which would delete everything on the server.
             if (!store.isDefaultApp) return@withContext
             val cutoff = System.currentTimeMillis() - historyDays() * DAY
             val people = store.threadAddresses()
             val messages = store.sms("date >= ?", arrayOf("$cutoff")) + store.mms("date >= ?", arrayOf("${cutoff / 1000}"), people::get)
+            // The role may have gone while reading.
+            if (!store.isDefaultApp) return@withContext
             uploadContacts(bundle, messages)
             uploadMessages(bundle, messages.filter { it.download == null })
         }
@@ -89,20 +99,22 @@ class SyncEngine(
             val hash = hash(bundle, message)
             if (known[id]?.hash == hash) null else Triple(id, hash, message)
         }
-        for (batch in changed.chunked(BATCH)) {
+        for (batch in batches(changed, BATCH, FILES_PER_BATCH) { (_, _, message) -> message.attachments.size }) {
+            if (!mayUpload()) return
             val body = batch.map { (id, _, message) -> encrypt(bundle, id, message, commandOf[message.key]) }
             api.run("PUT", "/sync/messages", MessagesIn(body, emptyList()))
             db.saveSynced(MESSAGE, batch.map { (id, hash, message) -> LocalDb.Synced(id, message.key, hash, message.at) }, emptyList())
         }
         // Includes messages that are now older than the chosen history.
         for (batch in (known.keys - present).toList().chunked(BATCH)) {
+            if (!mayUpload()) return
             api.run("PUT", "/sync/messages", MessagesIn(emptyList(), batch))
             db.saveSynced(MESSAGE, emptyList(), batch)
         }
     }
 
     private suspend fun encrypt(bundle: KeyBundle, id: String, message: Message, commandId: String?): MessageIn {
-        val files = message.attachments.mapIndexedNotNull { index, file -> uploadFile(bundle, "$id|$index", file) }
+        val files = message.attachments.take(MAX_FILES).mapIndexedNotNull { index, file -> uploadFile(bundle, "$id|$index", file) }
         val payload = MessagePayload(
             message.addresses, message.from, message.body, message.simSlot, commandId, files.takeIf { it.isNotEmpty() },
         )
@@ -114,6 +126,7 @@ class SyncEngine(
             read = message.read,
             status = message.status.name.lowercase(),
             payload = Crypto.seal(bundle, MESSAGE, id, PayloadJson.encodeToString(MessagePayload.serializer(), payload).toByteArray()),
+            attachments = files.map { it.id },
         )
     }
 
@@ -138,6 +151,7 @@ class SyncEngine(
         }
         val gone = (known.keys - present).toList()
         for (batch in changed.chunked(BATCH)) {
+            if (!mayUpload()) return
             val body = batch.map { (id, _, contact) ->
                 ContactIn(id, Crypto.seal(bundle, CONTACT, id, PayloadJson.encodeToString(ContactPayload.serializer(), contact).toByteArray()))
             }
@@ -145,6 +159,7 @@ class SyncEngine(
             db.saveSynced(CONTACT, batch.map { (id, hash, _) -> LocalDb.Synced(id, id, hash, 0) }, emptyList())
         }
         for (batch in gone.chunked(BATCH)) {
+            if (!mayUpload()) return
             api.run("PUT", "/sync/contacts", ContactsIn(emptyList(), batch))
             db.saveSynced(CONTACT, emptyList(), batch)
         }
@@ -158,6 +173,7 @@ class SyncEngine(
             for (command in api.get<CommandsOut>("/commands/pending").commands) {
                 // Stopping halfway would leave a text that nobody knows whether it was sent.
                 withContext(NonCancellable) { execute(bundle, command) }
+                Log.i(TAG, "Command done ${System.currentTimeMillis() - command.createdAt} ms after it was made")
             }
             reportStates()
         }
@@ -231,6 +247,7 @@ class SyncEngine(
         for (command in db.commands("reported IS NULL OR reported NOT IN ('delivered', 'failed', 'expired', 'uncertain')")) {
             var messageId: String? = null
             val state = if (command.rowKey == null) command.state else {
+                if (!store.isDefaultApp) continue
                 val (kind, row) = command.rowKey.split(':')
                 val message = store.message(MessageKind.entries.first { it.wire == kind }, row.toLong()) ?: continue
                 messageId = messageId(bundle, message)
@@ -251,7 +268,7 @@ class SyncEngine(
         try {
             api.run("POST", "/commands/$id/state", StateIn(state, error, messageId))
         } catch (failure: AppException) {
-            if (state == "accepted" || failure.code !in setOf("invalid_transition", "not_found")) throw failure
+            if (!isLateReport(state, failure.code)) throw failure
         }
         db.reported(id, state)
     }
@@ -276,9 +293,13 @@ class SyncEngine(
         const val MESSAGE = "message"
         const val CONTACT = "contact"
         const val BATCH = 200
+        /** The server takes 120 uploads a minute. */
+        const val FILES_PER_BATCH = 20
         /** Raise it when the payload changes, so everything is sent again. */
-        const val PAYLOAD_VERSION = 2
+        const val PAYLOAD_VERSION = 3
         const val DAY = 86_400_000L
         const val MAX_FILE = 5 * 1024 * 1024 - 64
+        /** The most the server takes for one message. */
+        const val MAX_FILES = 100
     }
 }

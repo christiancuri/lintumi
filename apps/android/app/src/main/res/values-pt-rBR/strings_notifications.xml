@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notify_channel_messages">Mensagens</string>
-    <string name="notify_channel_connection">Aparelhos conectados</string>
-    <string name="notify_connected">Pronto para seus aparelhos conectados</string>
     <string name="notify_me">Você</string>
     <string name="notify_attachment">Anexo</string>
     <string name="notify_copy">Copiar %1$s</string>

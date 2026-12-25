@@ -2,10 +2,13 @@ package com.lintumi.app.data
 
 import com.lintumi.app.core.AppException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -14,6 +17,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @Serializable data class DeviceIn(val kind: String, val name: String, val installId: String)
 @Serializable data class Credentials(val email: String, val password: String, val device: DeviceIn)
@@ -24,7 +28,9 @@ import java.util.concurrent.TimeUnit
 @Serializable data class UserOut(val id: String, val email: String)
 @Serializable data class DeviceOut(
     val id: String, val kind: String, val name: String, val lastSeenAt: Long? = null, val current: Boolean = false, val publicKey: String? = null,
+    val pushEnabled: Boolean = false,
 )
+@Serializable data class PushTokenIn(val token: String)
 @Serializable data class SessionOut(val accessToken: String, val refreshToken: String, val user: UserOut, val device: DeviceOut)
 @Serializable data class DevicesOut(val devices: List<DeviceOut>)
 @Serializable data class PairingOut(val id: String, val kind: String, val name: String, val publicKey: String, val expiresAt: Long)
@@ -34,11 +40,13 @@ import java.util.concurrent.TimeUnit
 @Serializable data class RotateIn(val epoch: Int, val entries: List<RotateEntry>)
 @Serializable data class MessageIn(
     val id: String, val conversationId: String, val direction: String, val at: Long, val read: Boolean, val status: String, val payload: String,
+    /** Ids of its attachments, so the server can delete them with the message. */
+    val attachments: List<String>,
 )
 @Serializable data class MessagesIn(val messages: List<MessageIn>, val deleted: List<String>)
 @Serializable data class ContactIn(val id: String, val payload: String)
 @Serializable data class ContactsIn(val contacts: List<ContactIn>, val deleted: List<String>)
-@Serializable data class CommandOut(val id: String, val type: String, val payload: String, val state: String, val expiresAt: Long)
+@Serializable data class CommandOut(val id: String, val type: String, val payload: String, val state: String, val expiresAt: Long, val createdAt: Long = 0)
 @Serializable data class CommandsOut(val commands: List<CommandOut>)
 @Serializable data class StateIn(val state: String, val errorCode: String? = null, val messageId: String? = null)
 @Serializable private data class ErrorOut(val error: Body) { @Serializable data class Body(val code: String) }
@@ -84,9 +92,17 @@ class Api(private val secrets: SecretStore, private val serverUrl: () -> String,
         execute(request("GET", path, null), true).use { (it.header(EPOCH)?.toIntOrNull() ?: 1) to it.body.bytes() }
     }
 
-    /** Blocks while the stream is open; [onEvent] gets every event name. */
-    fun listen(onOpen: () -> Unit, onEvent: (String) -> Unit) {
-        execute(request("GET", "/events", null).newBuilder().header("Accept", "text/event-stream").build(), true).use { response ->
+    /** Returns when the stream ends; [onEvent] gets every event name. */
+    suspend fun listen(onOpen: () -> Unit, onEvent: (String) -> Unit) = coroutineScope {
+        val call = AtomicReference<Call>()
+        val reader = async(Dispatchers.IO) { read(call::set, onOpen, onEvent) }
+        // A blocked read does not notice a cancelled coroutine: only closing the call ends it.
+        try { reader.await() } finally { call.get()?.cancel() }
+    }
+
+    private fun read(onCall: (Call) -> Unit, onOpen: () -> Unit, onEvent: (String) -> Unit) {
+        val request = request("GET", "/events", null).newBuilder().header("Accept", "text/event-stream").build()
+        execute(request, true, onCall).use { response ->
             onOpen()
             val source = response.body.source()
             var event = "message"
@@ -101,17 +117,17 @@ class Api(private val secrets: SecretStore, private val serverUrl: () -> String,
     private fun request(method: String, path: String, body: RequestBody?): Request =
         Request.Builder().url("${serverUrl().trimEnd('/')}/api/v1$path").method(method, body).build()
 
-    private fun execute(request: Request, auth: Boolean): Response {
+    private fun execute(request: Request, auth: Boolean, onCall: (Call) -> Unit = {}): Response {
         if (!auth) return checked(attempt(request))
         val token = accessToken ?: refresh(null)
-        val response = attempt(request.newBuilder().header("Authorization", "Bearer $token").build())
+        val response = attempt(request.newBuilder().header("Authorization", "Bearer $token").build(), onCall)
         if (response.code != 401) return checked(response)
         response.close()
-        return checked(attempt(request.newBuilder().header("Authorization", "Bearer ${refresh(token)}").build()))
+        return checked(attempt(request.newBuilder().header("Authorization", "Bearer ${refresh(token)}").build(), onCall))
     }
 
-    private fun attempt(request: Request): Response = try {
-        http.newCall(request).execute()
+    private fun attempt(request: Request, onCall: (Call) -> Unit = {}): Response = try {
+        http.newCall(request).also(onCall).execute()
     } catch (_: IOException) {
         throw AppException("network")
     } catch (_: IllegalArgumentException) {

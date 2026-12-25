@@ -28,6 +28,7 @@ import com.lintumi.app.data.RotateIn
 import com.lintumi.app.data.SecretStore
 import com.lintumi.app.data.SessionOut
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,13 +42,28 @@ class Remote(
     private val secrets: SecretStore,
     private val db: LocalDb,
     private val engine: SyncEngine,
+    private val push: Push,
+    private val consented: () -> Boolean,
 ) : RemoteAccess {
     override val account = MutableStateFlow(stateOf())
     override val devices = MutableStateFlow<List<LinkedDevice>>(emptyList())
     override val lastSyncAt = MutableStateFlow<Long?>(null)
     private val setup = Mutex()
+    private val listing = Mutex()
+    private val wanted = Channel<Unit>(Channel.CONFLATED)
+    /** The push token the server should have and, at the last look, did not. */
+    @Volatile private var lostToken: String? = null
 
     val signedIn: Boolean get() = secrets.value.refreshToken != null
+    val gate: SyncGate
+        get() = secrets.value.let { SyncGate(it.refreshToken != null, consented(), it.linked, it.resetPending || it.rotationPending) }
+
+    /** [gate], for whoever has to follow it. */
+    val gates = MutableStateFlow(gate)
+
+    init {
+        scope.launch { for (request in wanted) quietly { syncNow() } }
+    }
 
     private fun stateOf(): AccountState =
         secrets.value.let { if (it.refreshToken == null) AccountState.SignedOut else AccountState.SignedIn(it.email.orEmpty(), it.google) }
@@ -67,10 +83,10 @@ class Remote(
             db.clear()
             secrets.update { it.copy(bundle = KeyBundle.create(), resetPending = true) }
         }
-        secrets.update { it.copy(google = google) }
+        secrets.update { it.copy(google = google, linked = null) }
         api.accept(session)
         account.value = stateOf()
-        ConnectionService.update(context)
+        settle()
         trigger()
     }
 
@@ -91,22 +107,40 @@ class Remote(
 
     /** The bundle goes too: another account must never be written with this one's keys. */
     fun forget() {
-        secrets.update { it.copy(refreshToken = null, email = null, google = false, bundle = null, resetPending = false, rotationPending = false, deviceKeys = emptyMap()) }
+        secrets.update { it.copy(refreshToken = null, email = null, google = false, bundle = null, resetPending = false, rotationPending = false, deviceKeys = emptyMap(), linked = null, push = it.push.copy(token = null)) }
         api.forgetAccess()
         db.clear()
         devices.value = emptyList()
         lastSyncAt.value = null
         account.value = stateOf()
-        ConnectionService.update(context)
+        settle()
     }
 
-    private suspend fun loadDevices(): List<DeviceOut> {
+    /** Starts or stops the background work when the gate has changed. */
+    fun settle() {
+        val now = gate
+        if (now == gates.value) return
+        gates.value = now
+        Background.update(context)
+    }
+
+    /** One at a time, so an older answer never replaces a newer one. */
+    private suspend fun loadDevices(): List<DeviceOut> = listing.withLock {
+        // Read before asking: a token sent meanwhile is not lost.
+        val token = secrets.value.push.token
         val list = api.get<DevicesOut>("/devices").devices
-        devices.value = list.filter { it.kind != "android" }.map { LinkedDevice(it.id, it.kind, it.name, it.lastSeenAt, it.current) }
-        return list
+        val others = list.filter { it.kind != "android" }
+        lostToken = token.takeUnless { list.any { it.current && it.pushEnabled } }
+        devices.value = others.map { LinkedDevice(it.id, it.kind, it.name, it.lastSeenAt, it.current) }
+        // Until the reset, the server still lists devices that only have the old keys.
+        if (!secrets.value.resetPending && secrets.value.linked != others.isNotEmpty()) secrets.update { it.copy(linked = others.isNotEmpty()) }
+        list
     }
 
-    override suspend fun refreshDevices() { loadDevices() }
+    override suspend fun refreshDevices() {
+        loadDevices()
+        settle()
+    }
 
     override suspend fun readPairing(qr: String): PairingRequest {
         val uri = qr.trim().toUri()
@@ -123,20 +157,32 @@ class Remote(
     }
 
     override suspend fun approve(request: PairingRequest) {
+        // The screens ask before they get here.
+        if (!consented()) throw AppException("consent_required")
         prepare()
         val bundle = secrets.value.bundle ?: throw AppException("unauthorized")
         val wrapped = Crypto.wrap(bundle, request.publicKey.unb64u(), request.secret.unb64u(), "lintumi/v1/pair|${request.id}")
-        val device: ApproveOut = api.call("POST", "/pairings/${request.id}/approve", ApproveIn(wrapped.publicKey, wrapped.wrapped))
-        secrets.update { it.copy(deviceKeys = it.deviceKeys + (device.device.id to request.publicKey)) }
-        loadDevices()
+        // The answer may get lost after the server has linked the device, so ask again unless one was linked already.
+        secrets.update { if (it.linked == true) it else it.copy(linked = null) }
+        try {
+            val device: ApproveOut = api.call("POST", "/pairings/${request.id}/approve", ApproveIn(wrapped.publicKey, wrapped.wrapped))
+            secrets.update { it.copy(deviceKeys = it.deviceKeys + (device.device.id to request.publicKey)) }
+            loadDevices()
+        } finally {
+            settle()
+        }
         trigger()
     }
 
     override suspend fun unlink(deviceId: String) {
         secrets.update { it.copy(rotationPending = true) }
-        api.delete("/devices/$deviceId")
-        loadDevices()
-        prepare()
+        try {
+            api.delete("/devices/$deviceId")
+            loadDevices()
+            prepare()
+        } finally {
+            settle()
+        }
         trigger()
     }
 
@@ -165,22 +211,31 @@ class Remote(
 
     override suspend fun syncNow() {
         if (!signedIn) return
-        prepare()
-        engine.runCommands()
-        engine.upload()
-        engine.reportStates()
-        lastSyncAt.value = System.currentTimeMillis()
+        try {
+            prepare()
+            if (gate.consented && gate.linked == null) loadDevices()
+            if (!gate.open) return
+            engine.runCommands()
+            // A device can also sign out by itself, and then nobody is left to read the texts.
+            loadDevices()
+            if (!gate.open) return
+            quietly { push.settle(lostToken) }
+            engine.upload()
+            engine.reportStates()
+            lastSyncAt.value = System.currentTimeMillis()
+        } finally {
+            settle()
+        }
     }
 
     suspend fun commandsNow() {
-        if (!signedIn) return
+        if (!gate.open) return
         prepare()
         engine.runCommands()
     }
 
-    fun trigger() {
-        scope.launch { quietly { syncNow() } }
-    }
+    /** Syncs soon. Requests that come while one waits become one. */
+    fun trigger() { wanted.trySend(Unit) }
 }
 
 /** Background work retries on its own, so a failure is only worth a log line. */

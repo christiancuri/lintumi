@@ -5,6 +5,7 @@ import com.lintumi.app.core.AccountState
 import com.lintumi.app.core.AppException
 import com.lintumi.app.core.AppSettings
 import com.lintumi.app.core.Attachment
+import com.lintumi.app.core.Consent
 import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Download
 import com.lintumi.app.core.LinkedDevice
@@ -29,7 +30,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-internal class FakeServices(context: Context, portuguese: Boolean, theme: ThemeMode, signedIn: Boolean, setupDone: Boolean) : Services {
+internal class FakeServices(
+    context: Context, portuguese: Boolean, theme: ThemeMode, signedIn: Boolean, setupDone: Boolean, consent: Consent,
+) : Services {
     private val now = System.currentTimeMillis()
     private val data = FakeData(now, portuguese, FakePicture.create(context))
     private val store = MutableStateFlow(data.messages)
@@ -84,7 +87,7 @@ internal class FakeServices(context: Context, portuguese: Boolean, theme: ThemeM
     }
 
     override val settings: SettingsRepository = object : SettingsRepository {
-        override val settings = MutableStateFlow(AppSettings(theme, setupDone, serverUrl = "http://localhost:3100"))
+        override val settings = MutableStateFlow(AppSettings(theme, setupDone, serverUrl = "http://localhost:3100", consent = consent))
         override suspend fun update(change: (AppSettings) -> AppSettings) = settings.update(change)
     }
 

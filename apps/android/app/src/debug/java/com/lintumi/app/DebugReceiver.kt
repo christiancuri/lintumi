@@ -8,6 +8,7 @@ import android.os.Build
 import android.telephony.SubscriptionManager
 import android.util.Log
 import com.lintumi.app.core.AppException
+import com.lintumi.app.core.Consent
 import com.lintumi.app.sms.async
 
 /** Drives the account from adb, for end-to-end tests. Debug builds only; the caller needs DUMP, which adb has. */
@@ -35,6 +36,7 @@ class DebugReceiver : BroadcastReceiver() {
                 "register" -> remote.register(text("email"), text("password"))
                 "login" -> remote.login(text("email"), text("password"))
                 "link" -> remote.approve(remote.readPairing(text("qr")))
+                "consent" -> container.settings.update { it.copy(consent = Consent.answer(text("agreed") != "false")) }
                 "sync" -> remote.syncNow()
                 "unlink" -> { remote.refreshDevices(); remote.devices.value.forEach { remote.unlink(it.id) } }
                 "status" -> {

@@ -40,6 +40,8 @@ class SystemMessageRepository(
     private val addresses: Addresses,
     private val notifications: Notifications,
     scope: CoroutineScope,
+    /** Something changed here, also with the app closed: linked devices should know. */
+    private val onChanged: () -> Unit,
 ) : MessageRepository {
     private val nudges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -61,7 +63,9 @@ class SystemMessageRepository(
         },
     ).debounce(120).conflate()
 
-    private fun readable() = context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+    /** Texts are only read as the SMS app. The permission can outlive the role. */
+    private fun readable() =
+        store.isDefaultApp && context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
     // One list for the whole app, kept after the last screen leaves: a screen that opens shows it at once, while it is read again.
     override val conversations: StateFlow<List<Conversation>?> =
@@ -113,18 +117,20 @@ class SystemMessageRepository(
 
     override suspend fun markRead(threadId: Long): Unit = withContext(Dispatchers.IO) {
         notifications.cancel(threadId)
-        if (store.isDefaultApp) store.markRead(threadId)
+        if (!store.isDefaultApp) return@withContext
+        store.markRead(threadId)
+        onChanged()
     }
 
     override suspend fun deleteThread(threadId: Long): Unit = withContext(Dispatchers.IO) {
         store.deleteThread(threadId)
         notifications.cancel(threadId)
-        nudge()
+        onChanged()
     }
 
     override suspend fun deleteMessage(message: Message): Unit = withContext(Dispatchers.IO) {
         store.delete(message.kind, message.rowId)
-        nudge()
+        onChanged()
     }
 
     override suspend fun search(text: String): List<Message> = withContext(Dispatchers.IO) {
@@ -133,7 +139,9 @@ class SystemMessageRepository(
         store.sms("${Sms.BODY} LIKE ? ESCAPE '\\'", arrayOf("%$escaped%"), limit = 200)
     }
 
-    override suspend fun contacts(text: String): List<ContactHit> = withContext(Dispatchers.IO) { contacts.search(text) }
+    override suspend fun contacts(text: String): List<ContactHit> = withContext(Dispatchers.IO) {
+        if (store.isDefaultApp) contacts.search(text) else emptyList()
+    }
 
     @SuppressLint("MissingPermission")
     override fun sims(): List<Sim> {

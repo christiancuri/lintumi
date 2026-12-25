@@ -15,7 +15,7 @@ const LANGUAGES = [
   { t: en, legal: legalEn },
   { t: pt, legal: legalPt },
 ];
-const PAGES = ["", "/privacy", "/terms"] as const;
+const PAGES = ["", "/privacy", "/terms", "/delete-account"] as const;
 
 /** Every address of the site. */
 export const SITE_PATHS = LANGUAGES.flatMap(({ t }) =>
@@ -27,7 +27,12 @@ function Document({ path, css }: { path: string; css: string }) {
     ({ t: { base } }) => base && path.startsWith(base),
   ) ?? { t: en, legal: legalEn };
   const page = path === "/" ? "" : path.slice(t.base.length);
-  const text = page === "/terms" ? legal.terms : legal.privacy;
+  const text =
+    page === "/terms"
+      ? legal.terms
+      : page === "/delete-account"
+        ? legal.deleteAccount
+        : legal.privacy;
   const otherPath = t.otherLanguage.base + page || "/";
   const title = page ? `${text.title} | lintumi` : t.meta.title;
   const description = page ? text.description : t.meta.description;
@@ -41,8 +46,6 @@ function Document({ path, css }: { path: string; css: string }) {
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="theme-color" content="#0b7a75" />
-        {/* Drafts are not for search engines. */}
-        {page && <meta name="robots" content="noindex" />}
         <link rel="canonical" href={addressOf(t.base)} />
         {LANGUAGES.map(({ t: { lang, base } }) => (
           <link

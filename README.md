@@ -7,7 +7,7 @@
 **Your phone's texts, on your computer.**
 
 An SMS app for Android that you can also use from any browser, a Mac or a Windows PC.
-Your phone sends and receives. Everything else is a remote control, encrypted end to end.
+Your phone sends and receives. Everything else works through it, encrypted end to end.
 
 [![CI](https://github.com/christiancuri/lintumi/actions/workflows/ci.yml/badge.svg)](https://github.com/christiancuri/lintumi/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0B7A75)](LICENSE)

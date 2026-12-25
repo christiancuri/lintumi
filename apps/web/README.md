@@ -1,6 +1,6 @@
 # lintumi web
 
-The site (`/`, `/pt-br`, privacy, terms) and the web app (`/app`).
+The site (`/`, `/pt-br`, privacy, terms, account deletion) and the web app (`/app`).
 
 - The site is plain HTML made at build time from `src/site`, with no script.
 - The app is a single page in `src/app`. It links to the phone by QR code

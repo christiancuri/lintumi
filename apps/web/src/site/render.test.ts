@@ -15,9 +15,11 @@ describe("site pages", () => {
       "/",
       "/privacy",
       "/terms",
+      "/delete-account",
       "/pt-br",
       "/pt-br/privacy",
       "/pt-br/terms",
+      "/pt-br/delete-account",
     ]);
   });
 
@@ -52,8 +54,28 @@ describe("site pages", () => {
     },
   );
 
-  it("marks the legal pages as drafts", () => {
-    expect(renderSitePage("/privacy", "")).toContain("This is a draft");
-    expect(renderSitePage("/pt-br/terms", "")).toContain("um rascunho");
-  });
+  it.each(SITE_PATHS)(
+    "%s is open to search and only links to pages",
+    (path) => {
+      const html = renderSitePage(path, "");
+      expect(html).not.toContain("noindex");
+      const links = [...html.matchAll(/href="(\/[^"#.]*)"/g)].map(
+        ([, href]) => href,
+      );
+      const base = path.startsWith("/pt-br") ? "/pt-br" : "";
+      expect(links).toContain(`${base}/delete-account`);
+      for (const href of links) expect(["/app", ...SITE_PATHS]).toContain(href);
+    },
+  );
+
+  it.each(SITE_PATHS.filter((path) => !["/", "/pt-br"].includes(path)))(
+    "%s names who is responsible and how to write to them",
+    (path) => {
+      const html = renderSitePage(path, "");
+      expect(html).toContain("Firebolt Solutions");
+      expect(html).toContain('href="mailto:contato@firebolt.solutions"');
+      // No link is left as it was written.
+      expect(html).not.toContain("](");
+    },
+  );
 });

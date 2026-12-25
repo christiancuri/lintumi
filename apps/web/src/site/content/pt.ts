@@ -140,7 +140,8 @@ export const pt: SiteContent = {
     madeBy: "Feito por",
     privacy: "Privacidade",
     terms: "Termos",
+    deleteAccount: "Excluir conta",
     source: "Código aberto no GitHub",
   },
-  legal: { draft: "Rascunho", home: "Voltar ao lintumi" },
+  legal: { home: "Voltar ao lintumi" },
 };

@@ -138,9 +138,10 @@ export const en = {
     madeBy: "Made by",
     privacy: "Privacy",
     terms: "Terms",
+    deleteAccount: "Delete account",
     source: "Open source on GitHub",
   },
-  legal: { draft: "Draft", home: "Back to lintumi" },
+  legal: { home: "Back to lintumi" },
 };
 
 export type SiteContent = typeof en;

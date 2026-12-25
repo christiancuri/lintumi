@@ -150,6 +150,9 @@ export function Footer({ t, otherPath }: FooterProps) {
       <a href={`${t.base}/terms`} className={link}>
         {t.footer.terms}
       </a>
+      <a href={`${t.base}/delete-account`} className={link}>
+        {t.footer.deleteAccount}
+      </a>
       <a href={SOURCE_URL} className={`${link} inline-flex items-center gap-2`}>
         <GitHubLogo size={17} />
         {t.footer.source}

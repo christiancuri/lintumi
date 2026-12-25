@@ -35,6 +35,7 @@ import com.lintumi.app.ui.components.ConfirmDialog
 import com.lintumi.app.ui.components.DangerText
 import com.lintumi.app.ui.components.ScreenTitle
 import com.lintumi.app.ui.components.open
+import com.lintumi.app.ui.components.simBook
 import com.lintumi.app.ui.runCatchingApp
 import com.lintumi.app.ui.theme.LintumiTheme
 import kotlinx.coroutines.flow.update
@@ -45,13 +46,14 @@ private enum class Panel { Theme, Language, History, Server, SignOut, DeleteAcco
 private val HistoryChoices = listOf(30, 90, 180, 365)
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit, onLicenses: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit, onLicenses: () -> Unit, onSim: (subscriptionId: Int) -> Unit) {
     val services = LocalServices.current
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val settings by services.settings.settings.collectAsStateWithLifecycle()
     val account by services.remote.account.collectAsStateWithLifecycle()
+    val book = simBook()
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
     val close = { panel = null }
@@ -68,6 +70,11 @@ fun SettingsScreen(onBack: () -> Unit, onAuth: (register: Boolean) -> Unit, onLi
             SettingRow(stringResource(R.string.settings_history), historyName(settings.historyDays)) { panel = Panel.History }
             if (BuildConfig.DEBUG) {
                 SettingRow(stringResource(R.string.settings_server), settings.serverUrl) { panel = Panel.Server }
+            }
+
+            if (book.inPhone.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.sims))
+                book.inPhone.forEach { line -> SimRow(line, book) { onSim(line.subscriptionId) } }
             }
 
             SectionTitle(stringResource(R.string.settings_account))

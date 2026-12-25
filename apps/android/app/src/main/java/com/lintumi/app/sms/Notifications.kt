@@ -21,6 +21,7 @@ import com.lintumi.app.MainActivity
 import com.lintumi.app.R
 import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Message
+import com.lintumi.app.core.SimBook
 
 class Notifications(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
@@ -41,7 +42,7 @@ class Notifications(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun show(conversation: Conversation, message: Message, senderName: String) {
+    fun show(conversation: Conversation, message: Message, senderName: String, sims: SimBook) {
         if (visibleThread == conversation.threadId || !manager.areNotificationsEnabled()) return
         val sender = Person.Builder().setName(senderName).setKey(message.from).build()
         val lines = synchronized(history) {
@@ -67,6 +68,7 @@ class Notifications(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)
+        sims.of(message)?.let { builder.setSubText(context.getString(R.string.sim_to, sims.shortName(it))) }
         message.code?.let { code ->
             builder.addAction(0, context.getString(R.string.notify_copy, code), action(COPY, conversation.threadId) { putExtra(CODE, code) })
         }
@@ -74,7 +76,7 @@ class Notifications(private val context: Context) {
             val input = RemoteInput.Builder(REPLY_TEXT).setLabel(context.getString(R.string.notify_reply)).build()
             builder.addAction(
                 NotificationCompat.Action.Builder(0, context.getString(R.string.notify_reply), action(REPLY, conversation.threadId, mutable = true) {
-                    putExtra(SIM, message.simSlot ?: 0)
+                    message.subscriptionId?.let { putExtra(SIM, it) }
                 }).addRemoteInput(input).setAllowGeneratedReplies(true).build(),
             )
         }
@@ -103,7 +105,7 @@ class Notifications(private val context: Context) {
         const val READ = "com.lintumi.app.READ"
         const val REPLY_TEXT = "reply"
         const val CODE = "code"
-        const val SIM = "sim"
+        const val SIM = "subscription"
         private const val TAG = "thread"
     }
 }
@@ -124,7 +126,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
             Notifications.REPLY -> async(context) { container ->
                 val conversation = container.messages.conversation(threadId)
                 if (conversation != null && !reply.isNullOrBlank()) {
-                    container.sender.send(conversation.addresses, reply, intent.getIntExtra(Notifications.SIM, 0).takeIf { it > 0 })
+                    val line = intent.getIntExtra(Notifications.SIM, -1)
+                    // The SIM may be gone by now; then the phone chooses.
+                    container.sender.send(conversation.addresses, reply, container.sims.book.value.inPhone.find { it.subscriptionId == line }?.subscriptionId)
                 }
                 container.messages.markRead(threadId)
             }

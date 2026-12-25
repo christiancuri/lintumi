@@ -15,13 +15,23 @@ interface MessageRepository {
     suspend fun deleteMessage(message: Message)
     suspend fun search(text: String): List<Message>
     suspend fun contacts(text: String): List<ContactHit>
-    fun sims(): List<Sim>
+}
+
+/** The lines this phone has now and has had. */
+interface SimRepository {
+    val book: StateFlow<SimBook>
+    /** What the user says about a line. Null takes the SIM's own answer. */
+    suspend fun edit(subscriptionId: Int, label: String?, number: String?, color: SimColor)
 }
 
 interface MessageSender {
-    /** Stores the message first, then sends it. Uses MMS for attachments and groups. */
-    suspend fun send(addresses: List<String>, body: String, simSlot: Int?, attachments: List<Attachment> = emptyList()): Message
-    suspend fun retry(message: Message)
+    /**
+     * Stores the message first, then sends it. Uses MMS for attachments and groups. Without a [subscriptionId] the phone chooses
+     * the SIM; one that is not in the phone throws "sim_missing" before anything is stored.
+     */
+    suspend fun send(addresses: List<String>, body: String, subscriptionId: Int?, attachments: List<Attachment> = emptyList()): Message
+    /** The same message goes again, with its attachments: by the line it used, or by [subscriptionId]. */
+    suspend fun retry(message: Message, subscriptionId: Int? = null)
 }
 
 sealed interface AccountState {
@@ -34,7 +44,7 @@ sealed interface AccountState {
 data class LinkedDevice(val id: String, val kind: String, val name: String, val lastSeenAt: Long?, val current: Boolean)
 data class PairingRequest(val id: String, val name: String, val kind: String, val publicKey: String, val secret: String)
 
-/** [code] is an error code from docs/api.md, or one of the app: "network", "bad_qr", "google_failed", "google_no_account". The UI translates it. */
+/** [code] is an error code from docs/api.md, or one of the app: "network", "bad_qr", "google_failed", "google_no_account", "sim_missing". The UI translates it. */
 class AppException(val code: String) : Exception(code)
 
 /** Account, linked devices and sync. Functions throw [AppException]. */
@@ -61,7 +71,7 @@ enum class ThemeMode { System, Light, Dark }
 enum class Language(val tag: String?) { System(null), English("en"), Portuguese("pt-BR") }
 
 /** Raise it when the consent screen says something new, so everyone is asked again. */
-const val CONSENT_VERSION = 1
+const val CONSENT_VERSION = 2
 
 /** The answer on the consent screen, and the version of the text it was given to. 0 is no answer. */
 data class Consent(val version: Int = 0, val agreed: Boolean = false) {
@@ -89,6 +99,7 @@ interface SettingsRepository {
 /** Everything the UI needs. Provided through LocalServices. */
 interface Services {
     val messages: MessageRepository
+    val sims: SimRepository
     val sender: MessageSender
     val remote: RemoteAccess
     val settings: SettingsRepository

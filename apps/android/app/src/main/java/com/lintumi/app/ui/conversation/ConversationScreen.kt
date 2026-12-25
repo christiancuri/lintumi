@@ -58,13 +58,17 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.lintumi.app.R
 import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Message
+import com.lintumi.app.core.SimBook
+import com.lintumi.app.core.SimLine
 import com.lintumi.app.ui.LocalDrafts
 import com.lintumi.app.ui.LocalServices
 import com.lintumi.app.ui.ThreadRoute
 import com.lintumi.app.ui.components.Avatar
 import com.lintumi.app.ui.components.ConfirmDialog
 import com.lintumi.app.ui.components.RoundIconButton
+import com.lintumi.app.ui.components.SimTag
 import com.lintumi.app.ui.components.initialsOf
+import com.lintumi.app.ui.components.simBook
 import com.lintumi.app.ui.format.copyText
 import com.lintumi.app.ui.format.formatAddress
 import com.lintumi.app.ui.format.isPhoneNumber
@@ -107,12 +111,13 @@ internal fun ConversationScreen(route: ThreadRoute, onBack: () -> Unit) {
         if (unread != null) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.markRead() }
     }
 
-    val lastSim = messages?.filter { it.simSlot != null }?.maxByOrNull { it.at }?.simSlot
+    val book = simBook()
+    val lastSim = messages?.filter { it.subscriptionId != null }?.maxByOrNull { it.at }?.subscriptionId
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Header(conversation, title, addresses, onBack, onDelete = { deletingThread = true })
+        Header(conversation, title, addresses, if (book.all.size < 2) null else book.find(lastSim), book, onBack, onDelete = { deletingThread = true })
         HorizontalDivider(color = LintumiTheme.colors.border)
         MessageList(
-            messages.orEmpty(), addresses.size > 1, route.focus, Modifier.weight(1f),
+            messages.orEmpty(), book, addresses.size > 1, route.focus, Modifier.weight(1f),
             onRetry = model::retry, onDelete = { deleting = it },
         )
         when {
@@ -149,7 +154,9 @@ internal fun ConversationScreen(route: ThreadRoute, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Header(conversation: Conversation?, title: String, addresses: List<String>, onBack: () -> Unit, onDelete: () -> Unit) {
+private fun Header(
+    conversation: Conversation?, title: String, addresses: List<String>, line: SimLine?, book: SimBook, onBack: () -> Unit, onDelete: () -> Unit,
+) {
     val context = LocalContext.current
     val colors = LintumiTheme.colors
     val address = addresses.singleOrNull()
@@ -179,6 +186,8 @@ private fun Header(conversation: Conversation?, title: String, addresses: List<S
                 else -> formatAddress(context, address).takeIf { it != title }
             }
             detail?.let { Text(it, style = MaterialTheme.typography.meta, color = colors.muted, maxLines = 1) }
+            // The newest text's line. The list below only says when it changes.
+            line?.let { SimTag(it, book.name(it)) }
         }
         if (canCall) {
             RoundIconButton(
@@ -216,8 +225,8 @@ private fun Context.addContact(address: String) = open(
 
 @Composable
 private fun MessageList(
-    messages: List<Message>, group: Boolean, focus: String, modifier: Modifier,
-    onRetry: (Message) -> Unit, onDelete: (Message) -> Unit,
+    messages: List<Message>, book: SimBook, group: Boolean, focus: String, modifier: Modifier,
+    onRetry: (Message, subscriptionId: Int?) -> Unit, onDelete: (Message) -> Unit,
 ) {
     val context = LocalContext.current
     val times = rememberTimes()
@@ -248,8 +257,8 @@ private fun MessageList(
                     style = MaterialTheme.typography.meta, color = LintumiTheme.colors.muted,
                 )
                 is ChatRow.Item -> MessageItem(
-                    row, group, times, senderName = { names[it] ?: formatAddress(context, it) },
-                    onRetry = { onRetry(row.message) }, onDelete = { onDelete(row.message) },
+                    row, book, group, times, senderName = { names[it] ?: formatAddress(context, it) },
+                    onRetry = { onRetry(row.message, it) }, onDelete = { onDelete(row.message) },
                 )
             }
         }

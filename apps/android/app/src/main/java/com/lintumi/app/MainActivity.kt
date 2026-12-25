@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // A permission or the SMS role may have just been granted in the system settings.
         container.messages.nudge()
+        container.scope.launch { container.refreshSims() }
         if (container.remote.signedIn) Background.update(this)
     }
 

@@ -54,9 +54,10 @@ class SmsStore(private val context: Context) {
         return ContentUris.parseId(checkNotNull(resolver.insert(Sms.CONTENT_URI, values)) { "The SMS store refused a message" })
     }
 
-    fun setOutgoing(rowId: Long, type: Int, status: Int? = null) {
+    fun setOutgoing(rowId: Long, type: Int, status: Int? = null, subscriptionId: Int? = null) {
         val values = ContentValues().apply {
             put(Sms.TYPE, type)
+            if (subscriptionId != null) put(Sms.SUBSCRIPTION_ID, subscriptionId)
             if (status != null) put(Sms.STATUS, status)
         }
         resolver.update(ContentUris.withAppendedId(Sms.CONTENT_URI, rowId), values, null, null)
@@ -169,6 +170,7 @@ class SmsStore(private val context: Context) {
             read = getInt(7) != 0,
             simSlot = slot(getInt(8)),
             code = if (incoming) CodeDetector.find(body) else null,
+            subscriptionId = subscription(8),
         )
     }
 
@@ -206,8 +208,11 @@ class SmsStore(private val context: Context) {
             simSlot = slot(getInt(5)),
             attachments = files,
             download = download,
+            subscriptionId = subscription(5),
         )
     }
+
+    private fun Cursor.subscription(column: Int): Int? = if (isNull(column)) null else getInt(column).takeIf { it >= 0 }
 
     private fun mmsAddresses(id: Long): List<Pair<Int, String>> = buildList {
         resolver.query("content://mms/$id/addr".toUri(), arrayOf("type", "address"), null, null, null)?.use {

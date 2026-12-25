@@ -36,6 +36,7 @@ import com.lintumi.app.ui.devices.DevicesScreen
 import com.lintumi.app.ui.inbox.InboxScreen
 import com.lintumi.app.ui.settings.LicensesScreen
 import com.lintumi.app.ui.settings.SettingsScreen
+import com.lintumi.app.ui.settings.SimScreen
 import com.lintumi.app.ui.setup.ConsentScreen
 import com.lintumi.app.ui.setup.PhoneSetup
 import com.lintumi.app.ui.setup.SetupScreen
@@ -183,8 +184,10 @@ private fun Navigation(openThread: Long?, compose: ComposeRequest?, onHandled: (
                 onBack = { nav.navigateUp() },
                 onAuth = { register -> nav.navigate(AuthRoute(register)) },
                 onLicenses = { nav.navigate(LicensesRoute) },
+                onSim = { nav.navigate(SimRoute(it)) },
             )
         }
+        composable<SimRoute> { entry -> SimScreen(entry.toRoute<SimRoute>().subscriptionId, onBack = { nav.navigateUp() }) }
         composable<LicensesRoute> { LicensesScreen(onBack = { nav.navigateUp() }) }
     }
     // Texts are not shown without the SMS role. The inbox says how to get it back.

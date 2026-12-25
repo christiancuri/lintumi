@@ -4,15 +4,26 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.lintumi.app.core.SimColor
+import com.lintumi.app.core.SimLine
 
-/** What the server already has, and what was done for each remote command. Holds no message text. */
-class LocalDb(context: Context) : SQLiteOpenHelper(context, "sync.db", null, 1) {
+/** What the server already has, what was done for each remote command, and the phone's lines. Holds no message text. */
+class LocalDb(context: Context) : SQLiteOpenHelper(context, "sync.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE synced (id TEXT PRIMARY KEY, kind TEXT NOT NULL, row_key TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE commands (id TEXT PRIMARY KEY, state TEXT NOT NULL, reported TEXT, error TEXT, row_key TEXT, at INTEGER NOT NULL)")
+        createSims(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createSims(db)
+    }
+
+    /** The rows are kept in order of first seen. */
+    private fun createSims(db: SQLiteDatabase) = db.execSQL(
+        "CREATE TABLE sims (position INTEGER PRIMARY KEY, subscription INTEGER NOT NULL, slot INTEGER, label TEXT, carrier TEXT, " +
+            "sim_number TEXT, typed_number TEXT, color TEXT NOT NULL)",
+    )
 
     data class Synced(val id: String, val rowKey: String, val hash: String, val at: Long)
     data class Command(val id: String, val state: String, val reported: String?, val error: String?, val rowKey: String?)
@@ -40,6 +51,38 @@ class LocalDb(context: Context) : SQLiteOpenHelper(context, "sync.db", null, 1) 
         }
     }
 
+    fun sims(): List<SimLine> = buildList {
+        val columns = "subscription, slot, label, carrier, sim_number, typed_number, color"
+        readableDatabase.rawQuery("SELECT $columns FROM sims ORDER BY position", null).use {
+            while (it.moveToNext()) {
+                add(
+                    SimLine(
+                        it.getInt(0), if (it.isNull(1)) null else it.getInt(1), it.getString(2), it.getString(3), it.getString(4), it.getString(5),
+                        SimColor.of(it.getString(6)),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun saveSims(lines: List<SimLine>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("sims", null, null)
+            lines.forEachIndexed { index, line ->
+                val values = ContentValues().apply {
+                    put("position", index); put("subscription", line.subscriptionId); put("slot", line.slot); put("label", line.label)
+                    put("carrier", line.carrier); put("sim_number", line.simNumber); put("typed_number", line.typedNumber); put("color", line.color.wire)
+                }
+                db.insertOrThrow("sims", null, values)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** False when the command was seen before. */
     fun begin(id: String): Boolean {
         val values = ContentValues().apply { put("id", id); put("state", "started"); put("at", System.currentTimeMillis()) }
@@ -61,6 +104,7 @@ class LocalDb(context: Context) : SQLiteOpenHelper(context, "sync.db", null, 1) 
         }
     }
 
+    /** The lines stay: they belong to the phone, not to the account. */
     fun clear() {
         writableDatabase.delete("synced", null, null)
         writableDatabase.delete("commands", null, null)

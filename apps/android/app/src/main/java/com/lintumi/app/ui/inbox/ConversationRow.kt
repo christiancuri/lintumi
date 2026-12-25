@@ -40,6 +40,8 @@ import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageStatus
 import com.lintumi.app.ui.components.Avatar
 import com.lintumi.app.ui.components.CodeButton
+import com.lintumi.app.ui.components.SimGlyph
+import com.lintumi.app.ui.components.simBook
 import com.lintumi.app.ui.format.Times
 import com.lintumi.app.ui.format.previewText
 import com.lintumi.app.ui.theme.LintumiTheme
@@ -108,6 +110,8 @@ fun ConversationRow(
                             else -> colors.muted
                         },
                     )
+                    val book = simBook()
+                    book.of(message)?.let { SimGlyph(it, book.name(it)) }
                     if (unread) UnreadBadge(conversation.unread)
                 }
             }

@@ -38,6 +38,7 @@ class CryptoVectorsTest {
     @Test fun ids() {
         for (case in vectors.getValue("ids").jsonObject.getValue("cases").jsonArray.map { it.jsonObject }) {
             assertEquals(case.text("id"), Crypto.id(bundle, case.text("text")))
+            if (case.text("kind") == "sim") assertEquals(case.text("text"), Crypto.simText(case.text("installId"), case.text("subscriptionId").toInt()))
             if (case.text("kind") == "conversation") {
                 assertEquals(case.text("text"), Crypto.conversationText(case.getValue("addresses").jsonArray.map { it.jsonPrimitive.content }))
             }

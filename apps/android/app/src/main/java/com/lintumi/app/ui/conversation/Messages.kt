@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,13 +38,18 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.lintumi.app.R
 import com.lintumi.app.core.Download
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageStatus
+import com.lintumi.app.core.SimBook
+import com.lintumi.app.core.SimLine
 import com.lintumi.app.ui.components.CodeButton
+import com.lintumi.app.ui.components.SimGlyph
+import com.lintumi.app.ui.components.SimTag
 import com.lintumi.app.ui.format.Times
 import com.lintumi.app.ui.format.copyText
 import com.lintumi.app.ui.format.displayCode
@@ -53,13 +59,17 @@ import com.lintumi.app.ui.theme.codeStyle
 @Composable
 fun MessageItem(
     item: ChatRow.Item,
+    book: SimBook,
     group: Boolean,
     times: Times,
     senderName: (String) -> String,
-    onRetry: () -> Unit,
+    /** With the line to use in place of the text's own. */
+    onRetry: (subscriptionId: Int?) -> Unit,
     onDelete: () -> Unit,
 ) {
     val message = item.message
+    val line = book.of(message)
+    val retry = retryChoices(message, book)
     val out = message.outgoing
     val side = if (out) Alignment.End else Alignment.Start
     Box(Modifier.fillMaxWidth(), contentAlignment = if (out) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -67,25 +77,31 @@ fun MessageItem(
             if (group && !out && item.first) {
                 message.from?.let { Meta(senderName(it), Modifier.padding(top = 6.dp)) }
             }
-            WithMenu(message, onRetry, onDelete) { open ->
+            WithMenu(message, book, retry, onRetry, onDelete) { open ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = side) {
-                    message.download?.let { DownloadBubble(it, open, onRetry) }
+                    message.download?.let { DownloadBubble(it, open) { onRetry(null) } }
                     message.attachments.forEach { AttachmentView(it, out, onLongClick = open) }
                     if (message.code != null && !out) {
-                        CodeBubble(message, message.code, open)
+                        CodeBubble(message, message.code, line?.let { it to book.shortName(it) }, open)
                     } else if (message.body.isNotBlank()) {
                         TextBubble(message.body, out, open)
                     }
                 }
             }
-            if (item.last) Status(message, times, onRetry)
+            if (item.newLine && message.status != MessageStatus.Failed) {
+                line?.let { SimTag(it, book.name(it), Modifier.padding(horizontal = 6.dp), MaterialTheme.typography.labelSmall) }
+            }
+            if (item.last) {
+                if (message.status == MessageStatus.Failed && line != null) FailedStatus(line, book, retry, onRetry)
+                else Status(message, times) { onRetry(null) }
+            }
         }
     }
 }
 
 @Composable
-private fun Meta(text: String, modifier: Modifier = Modifier, color: Color = LintumiTheme.colors.muted) {
-    Text(text, modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelSmall, color = color)
+private fun Meta(text: String, modifier: Modifier = Modifier, color: Color = LintumiTheme.colors.muted, align: TextAlign? = null) {
+    Text(text, modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelSmall, color = color, textAlign = align)
 }
 
 @Composable
@@ -102,6 +118,45 @@ private fun Status(message: Message, times: Times, onRetry: () -> Unit) {
         MessageStatus.Delivered -> R.string.status_delivered
     }
     Meta(stringResource(R.string.sender_and_time, stringResource(status), clock))
+}
+
+/** What a failed text can do next. */
+internal data class RetryChoices(
+    /** Its own line is still there, or not known, as before lines had names. */
+    val again: Boolean,
+    val others: List<SimLine>,
+)
+
+internal fun retryChoices(message: Message, book: SimBook): RetryChoices {
+    val line = book.of(message)
+    if (line == null || message.status != MessageStatus.Failed) return RetryChoices(true, emptyList())
+    return RetryChoices(line.slot != null, book.inPhone.filter { it.subscriptionId != line.subscriptionId })
+}
+
+/** With two lines, a failed text says which one it used and offers the other. */
+@Composable
+private fun FailedStatus(line: SimLine, book: SimBook, retry: RetryChoices, onRetry: (subscriptionId: Int?) -> Unit) {
+    val text = if (line.slot == null) R.string.sim_gone else R.string.sim_failed
+    Column(horizontalAlignment = Alignment.End) {
+        Meta(stringResource(text, book.name(line)), color = LintumiTheme.colors.danger, align = TextAlign.End)
+        FlowRow(horizontalArrangement = Arrangement.End) {
+            if (retry.again) RetryButton(stringResource(R.string.try_again)) { onRetry(null) }
+            retry.others.forEach { other ->
+                RetryButton(stringResource(R.string.sim_send_with, book.name(other)), other) { onRetry(other.subscriptionId) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RetryButton(text: String, line: SimLine? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        line?.let { SimGlyph(it) }
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 private fun bubbleShape(out: Boolean) =
@@ -160,7 +215,7 @@ private fun DownloadBubble(download: Download, onLongClick: () -> Unit, onRetry:
 }
 
 @Composable
-private fun CodeBubble(message: Message, code: String, onLongClick: () -> Unit) {
+private fun CodeBubble(message: Message, code: String, line: Pair<SimLine, String>?, onLongClick: () -> Unit) {
     val colors = LintumiTheme.colors
     Column(
         Modifier
@@ -182,7 +237,10 @@ private fun CodeBubble(message: Message, code: String, onLongClick: () -> Unit) 
                 .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(displayCode(code), Modifier.weight(1f), style = codeStyle(22), maxLines = 1)
+            Column(Modifier.weight(1f)) {
+                Text(displayCode(code), style = codeStyle(22), maxLines = 1)
+                line?.let { (sim, name) -> SimTag(sim, stringResource(R.string.sim_to, name), color = colors.foreground) }
+            }
             CodeButton(code)
         }
     }
@@ -195,15 +253,24 @@ private fun Modifier.longClickable(onLongClick: () -> Unit) = combinedClickable(
 )
 
 @Composable
-private fun WithMenu(message: Message, onRetry: () -> Unit, onDelete: () -> Unit, content: @Composable (open: () -> Unit) -> Unit) {
+private fun WithMenu(
+    message: Message, book: SimBook, retry: RetryChoices, onRetry: (subscriptionId: Int?) -> Unit, onDelete: () -> Unit,
+    content: @Composable (open: () -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     val colors = LintumiTheme.colors
     var menu by remember { mutableStateOf(false) }
     Box {
         content { menu = true }
         DropdownMenu(menu, { menu = false }, containerColor = colors.raised) {
-            if (message.status == MessageStatus.Failed || message.download == Download.Failed) {
-                DropdownMenuItem({ Text(stringResource(R.string.try_again)) }, { menu = false; onRetry() })
+            if (retry.again && (message.status == MessageStatus.Failed || message.download == Download.Failed)) {
+                DropdownMenuItem({ Text(stringResource(R.string.try_again)) }, { menu = false; onRetry(null) })
+            }
+            retry.others.forEach { other ->
+                DropdownMenuItem(
+                    { Text(stringResource(R.string.sim_send_with, book.name(other))) }, { menu = false; onRetry(other.subscriptionId) },
+                    leadingIcon = { SimGlyph(other, size = 20.dp) },
+                )
             }
             if (message.body.isNotBlank()) {
                 DropdownMenuItem(

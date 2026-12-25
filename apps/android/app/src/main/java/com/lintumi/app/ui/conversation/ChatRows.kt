@@ -18,6 +18,8 @@ sealed interface ChatRow {
         val first: Boolean,
         /** Last of a run: the time or status goes under it. */
         val last: Boolean,
+        /** Came or went by another line than the text before. */
+        val newLine: Boolean = false,
     ) : ChatRow {
         override val key get() = message.key
     }
@@ -30,6 +32,7 @@ fun chatRows(messages: List<Message>, zone: ZoneId): List<ChatRow> {
     val sorted = messages.sortedBy { it.at }
     fun day(message: Message) = Instant.ofEpochMilli(message.at).atZone(zone).toLocalDate()
     val rows = ArrayList<ChatRow>(sorted.size + 8)
+    var line: Int? = null
     sorted.forEachIndexed { index, message ->
         val before = sorted.getOrNull(index - 1)
         val after = sorted.getOrNull(index + 1)
@@ -38,7 +41,9 @@ fun chatRows(messages: List<Message>, zone: ZoneId): List<ChatRow> {
             message,
             first = before == null || !sameRun(before, message) || day(before) != day(message),
             last = after == null || !sameRun(message, after) || day(after) != day(message),
+            newLine = line != null && message.subscriptionId != null && message.subscriptionId != line,
         )
+        line = message.subscriptionId ?: line
     }
     return rows.asReversed()
 }

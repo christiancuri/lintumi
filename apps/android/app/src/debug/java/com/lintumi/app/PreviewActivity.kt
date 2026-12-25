@@ -25,14 +25,16 @@ import com.lintumi.app.ui.devices.AuthScreen
 import com.lintumi.app.ui.devices.DevicesScreen
 import com.lintumi.app.ui.settings.LicensesScreen
 import com.lintumi.app.ui.settings.SettingsScreen
+import com.lintumi.app.ui.settings.SimScreen
 import com.lintumi.app.ui.setup.PhoneSetup
 import com.lintumi.app.ui.setup.SetupStep
 
 /**
  * The whole UI over invented data, for screenshots. Nothing here reads or sends a real text.
  *
- * Extras: screen = inbox (default), consent, setup, notdefault, chat, code, group, failed, download, new, devices, auth, settings, licenses;
- * theme = system, light, dark; lang = en, pt-BR; signedIn = true (default) or false; consented = true (default) or false, as after "Not now".
+ * Extras: screen = inbox (default), consent, setup, notdefault, chat, code, group, failed, download, new, devices, auth, settings, sim, licenses;
+ * theme = system, light, dark; lang = en, pt-BR; signedIn = true (default) or false; consented = true (default) or false, as after "Not now";
+ * sims = two (default), one, gone (the first line was taken out).
  */
 class PreviewActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -62,6 +64,7 @@ class PreviewActivity : ComponentActivity() {
             this, resources.configuration.locales[0].language == "pt", theme,
             signedIn = intent.getBooleanExtra("signedIn", true), setupDone = screen != "setup" && screen != "consent",
             consent = if (screen == "consent") Consent() else Consent.answer(intent.getBooleanExtra("consented", true)),
+            sims = intent.getStringExtra("sims") ?: "two",
         )
         val drafts = DraftStore(this, "preview-drafts")
         val phone = FakePhone(ready = screen !in setOf("consent", "setup", "notdefault"))
@@ -70,7 +73,8 @@ class PreviewActivity : ComponentActivity() {
                 when (screen) {
                     "devices" -> LintumiProviders(services, drafts) { DevicesScreen(::finish, {}, {}) }
                     "auth" -> LintumiProviders(services, drafts) { AuthScreen(true, ::finish, ::finish) }
-                    "settings" -> LintumiProviders(services, drafts) { SettingsScreen(::finish, {}, {}) }
+                    "settings" -> LintumiProviders(services, drafts) { SettingsScreen(::finish, {}, {}, {}) }
+                    "sim" -> LintumiProviders(services, drafts) { SimScreen(1, ::finish) }
                     "licenses" -> LintumiProviders(services, drafts) { LicensesScreen(::finish) }
                     else -> Root(services, drafts, screen)
                 }

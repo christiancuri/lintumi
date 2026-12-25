@@ -9,7 +9,8 @@ import com.lintumi.app.core.Download
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageKind
 import com.lintumi.app.core.MessageStatus
-import com.lintumi.app.core.Sim
+import com.lintumi.app.core.SimColor
+import com.lintumi.app.core.SimLine
 import com.lintumi.app.ui.setup.read
 
 /** Everything here is invented. The numbers come from ranges kept for fiction or do not exist. */
@@ -20,21 +21,21 @@ internal class FakeData(private val now: Long, portuguese: Boolean, picture: Uri
     private fun minutes(n: Int) = now - n * 60_000L
     private fun days(n: Int, plusMinutes: Int = 0) = now - n * 86_400_000L + plusMinutes * 60_000L
 
-    private class Thread(val id: Long, val title: String, val addresses: List<String>, val canReply: Boolean = true, val unread: Int = 0)
+    private class Thread(val id: Long, val title: String, val addresses: List<String>, val canReply: Boolean = true, val unread: Int = 0, val sim: Int = 1)
 
     private fun Thread.got(at: Long, body: String, code: String? = null, from: String = addresses.first(), files: List<Attachment> = emptyList()) =
-        Message(kindOf(files), nextId++, id, addresses, from, body, at, MessageStatus.Received, true, 1, files, code)
+        Message(kindOf(files), nextId++, id, addresses, from, body, at, MessageStatus.Received, true, sim, files, code, subscriptionId = sim)
 
     private fun Thread.sent(at: Long, body: String, status: MessageStatus = MessageStatus.Delivered) =
-        Message(MessageKind.Sms, nextId++, id, addresses, null, body, at, status, true, 1)
+        Message(MessageKind.Sms, nextId++, id, addresses, null, body, at, status, true, sim, subscriptionId = sim)
 
     private fun kindOf(files: List<Attachment>) = if (files.isEmpty()) MessageKind.Sms else MessageKind.Mms
 
     private val marina = Thread(1, "Marina Sales", listOf("+551155500118"), unread = 2)
-    private val bank = Thread(2, "Banco Aurora", listOf("5550"), canReply = false, unread = 1)
+    private val bank = Thread(2, "Banco Aurora", listOf("5550"), canReply = false, unread = 1, sim = 2)
     private val dad = Thread(3, t("Dad", "Pai"), listOf("+551155500127"))
     private val pixwave = Thread(4, "Pixwave", listOf("PIXWAVE"), canReply = false)
-    private val tomas = Thread(5, "Tomás Rey", listOf("+12025550143"))
+    private val tomas = Thread(5, "Tomás Rey", listOf("+12025550143"), sim = 2)
     private val parcel = Thread(6, "Correio Express", listOf("CORREIOEXP"), canReply = false)
     private val stranger = Thread(7, "+55 11 5550-0142", listOf("+551155500142"))
     private val clinic = Thread(8, "Clínica Horizonte", listOf("+551155500190"))
@@ -49,7 +50,7 @@ internal class FakeData(private val now: Long, portuguese: Boolean, picture: Uri
     private val pdf = picture?.let { listOf(Attachment(it, "application/pdf", "invoice-0042.pdf", 182_000)) }.orEmpty()
 
     val messages: List<Message> = listOf(
-        marina.got(days(1, -90), t("Dinner tomorrow? Just us, nothing fancy", "Jantar amanhã? Só nós dois, nada demais")),
+        marina.got(days(1, -90), t("Dinner tomorrow? Just us, nothing fancy", "Jantar amanhã? Só nós dois, nada demais")).copy(simSlot = 2, subscriptionId = 2),
         marina.sent(days(1, -70), t("Yes! Your place or mine?", "Sim! Na sua casa ou na minha?")),
         marina.got(minutes(58), t("Mine. I found the recipe your mother used to make", "Na minha. Achei a receita que sua mãe fazia")),
         marina.got(minutes(57), t("Can you bring the good olive oil?", "Você traz aquele azeite bom?")),
@@ -83,6 +84,11 @@ internal class FakeData(private val now: Long, portuguese: Boolean, picture: Uri
         marina.id, bank.id -> now - message.at < 10 * 60_000L
         else -> false
     }
+
+    val lines = listOf(
+        SimLine(1, 1, t("Personal", "Pessoal"), "Claro", "+551155550134"),
+        SimLine(2, 2, t("Work", "Trabalho"), "Vivo", "+15550100177", color = SimColor.Violet),
+    )
 
     private val threads = listOf(marina, bank, dad, pixwave, tomas, parcel, stranger, clinic, group, garage, lena)
 

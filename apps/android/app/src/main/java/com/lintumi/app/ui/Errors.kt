@@ -26,6 +26,7 @@ fun errorText(code: String, @StringRes fallback: Int = R.string.error_unknown): 
     "attachment_too_large", "message_too_large" -> R.string.error_attachment_large
     "attachment_unreadable" -> R.string.error_attachment_unreadable
     "too_many_recipients" -> R.string.error_too_many_recipients
+    "sim_missing" -> R.string.error_sim_missing
     else -> fallback
 }
 

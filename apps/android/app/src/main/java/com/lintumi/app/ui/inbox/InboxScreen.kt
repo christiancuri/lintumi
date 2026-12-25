@@ -74,6 +74,8 @@ import com.lintumi.app.ui.components.CodeButton
 import com.lintumi.app.ui.components.ConfirmDialog
 import com.lintumi.app.ui.components.RoundIconButton
 import com.lintumi.app.ui.components.ScreenTitle
+import com.lintumi.app.ui.components.SimTag
+import com.lintumi.app.ui.components.simBook
 import com.lintumi.app.ui.format.Times
 import com.lintumi.app.ui.format.displayCode
 import com.lintumi.app.ui.format.rememberNow
@@ -278,6 +280,8 @@ private fun FreshCodeCard(conversation: Conversation, now: Long, times: Times) {
                 stringResource(R.string.sender_and_time, conversation.title, times.ago(conversation.last.at, now)),
                 style = MaterialTheme.typography.meta, color = colors.codeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            val book = simBook()
+            book.of(conversation.last)?.let { SimTag(it, stringResource(R.string.sim_to, book.shortName(it)), color = colors.codeLabel) }
             Text(displayCode(code), style = codeStyle(28), maxLines = 1)
         }
         CodeButton(code, height = 48.dp)

@@ -92,6 +92,8 @@ object Crypto {
     fun id(bundle: KeyBundle, text: String): String = hmac(bundle.convKey.unb64u(), text.toByteArray()).copyOf(16).b64u()
 
     /** Sorted by code point, as every other client does; Kotlin's own order differs outside the basic plane. */
+    fun simText(installId: String, subscriptionId: Int): String = "sim|$installId|$subscriptionId"
+
     fun conversationText(normalized: List<String>): String = "conv|" + normalized.sortedWith(byCodePoint).joinToString(",")
 
     private val byCodePoint = Comparator<String> { a, b ->

@@ -3,6 +3,8 @@ package com.lintumi.app.ui.conversation
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageKind
 import com.lintumi.app.core.MessageStatus
+import com.lintumi.app.core.SimBook
+import com.lintumi.app.core.SimLine
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -51,6 +53,26 @@ class ChatRowsTest {
             listOf(message(1, at(23, 9, 0), MessageStatus.Received, "a"), message(2, at(23, 9, 1), MessageStatus.Received, "b")), zone,
         )
         assertEquals(listOf("day", "1FL", "2FL"), shape(rows))
+    }
+
+    @Test
+    fun `only a text on another line than the last known one says so`() {
+        val lines = listOf(null, 1, 1, null, 2, 1)
+        val texts = lines.mapIndexed { index, line -> message(index + 1L, at(23, 9, index), MessageStatus.Received).copy(subscriptionId = line) }
+        val marked = chatRows(texts, zone).filterIsInstance<ChatRow.Item>().filter { it.newLine }.map { it.message.rowId }
+        assertEquals(listOf(6L, 5L), marked)
+    }
+
+    @Test
+    fun `a failed text offers its own line only while it is in the phone`() {
+        val failed = message(1, at(23, 9, 0), MessageStatus.Failed).copy(subscriptionId = 1)
+        val book = SimBook(listOf(SimLine(1, 1), SimLine(2, 2)))
+        assertEquals(RetryChoices(true, listOf(book.all[1])), retryChoices(failed, book))
+        val gone = SimBook(listOf(SimLine(1, null), SimLine(2, 2)))
+        assertEquals(RetryChoices(false, listOf(gone.all[1])), retryChoices(failed, gone))
+        // As before lines had names.
+        assertEquals(RetryChoices(true, emptyList()), retryChoices(failed, SimBook(listOf(SimLine(1, 1)))))
+        assertEquals(RetryChoices(true, emptyList()), retryChoices(failed.copy(subscriptionId = null), book))
     }
 
     @Test

@@ -8,6 +8,7 @@ import android.provider.Telephony.Sms
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
 import androidx.core.net.toUri
+import com.lintumi.app.core.AppException
 import com.lintumi.app.core.Attachment
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageKind
@@ -20,21 +21,21 @@ class SystemMessageSender(
     private val context: Context,
     private val store: SmsStore,
     private val mms: () -> MmsTransport,
-    private val subscriptionFor: (Int?) -> Int?,
+    private val inPhone: (Int) -> Boolean,
 ) : MessageSender {
-    override suspend fun send(addresses: List<String>, body: String, simSlot: Int?, attachments: List<Attachment>): Message =
-        send(addresses, body, simSlot, attachments) { _, _ -> }
+    override suspend fun send(addresses: List<String>, body: String, subscriptionId: Int?, attachments: List<Attachment>): Message =
+        send(addresses, body, subscriptionId, attachments) { _, _ -> }
 
     /** [onStored] runs after the message is in the system store and before it goes to the radio. */
     suspend fun send(
         addresses: List<String>,
         body: String,
-        simSlot: Int?,
+        subscriptionId: Int?,
         attachments: List<Attachment>,
         onStored: (MessageKind, Long) -> Unit,
     ): Message = withContext(Dispatchers.IO) {
         require(addresses.isNotEmpty() && (body.isNotEmpty() || attachments.isNotEmpty())) { "Nothing to send" }
-        val subscription = subscriptionFor(simSlot) ?: SubscriptionManager.getDefaultSmsSubscriptionId()
+        val subscription = given(subscriptionId) ?: SubscriptionManager.getDefaultSmsSubscriptionId()
         if (attachments.isNotEmpty() || addresses.size > 1) {
             val rowId = mms().send(addresses, body, subscription, attachments)
             onStored(MessageKind.Mms, rowId)
@@ -46,12 +47,18 @@ class SystemMessageSender(
         checkNotNull(store.message(MessageKind.Sms, rowId))
     }
 
-    override suspend fun retry(message: Message): Unit = withContext(Dispatchers.IO) {
-        val subscription = subscriptionFor(message.simSlot) ?: SubscriptionManager.getDefaultSmsSubscriptionId()
+    /** Never another line than the one asked for: it would show the wrong number to who gets the text. */
+    private fun given(subscriptionId: Int?): Int? {
+        if (subscriptionId != null && !inPhone(subscriptionId)) throw AppException("sim_missing")
+        return subscriptionId
+    }
+
+    override suspend fun retry(message: Message, subscriptionId: Int?): Unit = withContext(Dispatchers.IO) {
+        val subscription = given(subscriptionId) ?: message.subscriptionId?.takeIf(inPhone) ?: SubscriptionManager.getDefaultSmsSubscriptionId()
         if (message.kind == MessageKind.Mms) {
             mms().retry(message.rowId, subscription)
         } else {
-            store.setOutgoing(message.rowId, Sms.MESSAGE_TYPE_OUTBOX, Sms.STATUS_PENDING)
+            store.setOutgoing(message.rowId, Sms.MESSAGE_TYPE_OUTBOX, Sms.STATUS_PENDING, subscription)
             transmit(message.rowId, message.addresses[0], message.body, subscription)
         }
     }

@@ -1,7 +1,6 @@
 package com.lintumi.app.sms
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -9,12 +8,10 @@ import android.provider.Telephony.Mms
 import android.provider.Telephony.MmsSms
 import android.provider.Telephony.Sms
 import android.provider.Telephony.Threads
-import android.telephony.SubscriptionManager
 import com.lintumi.app.core.ContactHit
 import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.MessageRepository
-import com.lintumi.app.core.Sim
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -141,13 +138,5 @@ class SystemMessageRepository(
 
     override suspend fun contacts(text: String): List<ContactHit> = withContext(Dispatchers.IO) {
         if (store.isDefaultApp) contacts.search(text) else emptyList()
-    }
-
-    @SuppressLint("MissingPermission")
-    override fun sims(): List<Sim> {
-        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return emptyList()
-        return context.getSystemService(SubscriptionManager::class.java).activeSubscriptionInfoList.orEmpty()
-            .map { Sim(it.simSlotIndex + 1, it.subscriptionId, it.displayName?.toString().orEmpty()) }
-            .sortedBy { it.slot }
     }
 }

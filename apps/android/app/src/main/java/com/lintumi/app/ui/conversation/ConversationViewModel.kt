@@ -11,10 +11,8 @@ import com.lintumi.app.core.Attachment
 import com.lintumi.app.core.Conversation
 import com.lintumi.app.core.Message
 import com.lintumi.app.core.Services
-import com.lintumi.app.core.Sim
 import com.lintumi.app.ui.DraftStore
 import com.lintumi.app.ui.runCatchingApp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,8 +39,7 @@ class ConversationViewModel(
     var text by mutableStateOf(drafts[threadId])
         private set
     val attachments = mutableStateListOf<Attachment>()
-    var sims by mutableStateOf(emptyList<Sim>())
-        private set
+    /** The line picked here, as a subscription id. */
     var pickedSim by mutableStateOf<Int?>(null)
         private set
     var error by mutableStateOf<Int?>(null)
@@ -55,7 +52,6 @@ class ConversationViewModel(
         // The body stays in the route after the process is restored, so it must not be added twice.
         if (body.isNotBlank() && body !in text) type(if (text.isBlank()) body else "$text $body")
         viewModelScope.launch {
-            runCatchingApp { sims = withContext(Dispatchers.IO) { services.messages.sims() } }
             val address = given.singleOrNull() ?: return@launch
             runCatchingApp { contactName = services.messages.contacts(address).firstOrNull()?.name }
         }
@@ -68,24 +64,12 @@ class ConversationViewModel(
         drafts[threadId] = value
     }
 
-    /** The SIM picked here, else the one last used in this conversation, else the phone's choice. */
-    fun simSlot(lastUsed: Int?, defaultSubscription: Int): Int? {
-        if (sims.size < 2) return null
-        val sim = sims.find { it.slot == (pickedSim ?: lastUsed) }
-            ?: sims.find { it.subscriptionId == defaultSubscription }
-            ?: sims.first()
-        return sim.slot
-    }
-
-    fun nextSim(current: Int?) {
-        val index = sims.indexOfFirst { it.slot == current }
-        pickedSim = sims[(index + 1) % sims.size].slot
-    }
+    fun pickSim(subscriptionId: Int) { pickedSim = subscriptionId }
 
     fun addresses(): List<String> = conversation.value?.addresses
         ?: given.ifEmpty { messages.value?.firstOrNull()?.addresses.orEmpty() }
 
-    fun send(simSlot: Int?) {
+    fun send(subscriptionId: Int?) {
         val to = addresses()
         val body = text.trim()
         val files = attachments.toList()
@@ -95,7 +79,7 @@ class ConversationViewModel(
         attachments.clear()
         error = null
         viewModelScope.launch {
-            val failure = withContext(NonCancellable) { runCatchingApp(R.string.send_failed) { services.sender.send(to, body, simSlot, files) } }
+            val failure = withContext(NonCancellable) { runCatchingApp(R.string.send_failed) { services.sender.send(to, body, subscriptionId, files) } }
             if (failure != null) {
                 error = failure
                 if (text.isBlank()) type(body)
@@ -105,8 +89,8 @@ class ConversationViewModel(
     }
 
     /** Sends a failed message again, or downloads one that did not arrive. */
-    fun retry(message: Message) =
-        act(if (message.outgoing) R.string.send_failed else R.string.error_unknown) { services.sender.retry(message) }
+    fun retry(message: Message, subscriptionId: Int? = null) =
+        act(if (message.outgoing) R.string.send_failed else R.string.error_unknown) { services.sender.retry(message, subscriptionId) }
     fun delete(message: Message) = act { services.messages.deleteMessage(message) }
     fun markRead() = act(quiet = true) { services.messages.markRead(threadId) }
 

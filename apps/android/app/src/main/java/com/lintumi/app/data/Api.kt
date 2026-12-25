@@ -46,6 +46,8 @@ import java.util.concurrent.atomic.AtomicReference
 @Serializable data class MessagesIn(val messages: List<MessageIn>, val deleted: List<String>)
 @Serializable data class ContactIn(val id: String, val payload: String)
 @Serializable data class ContactsIn(val contacts: List<ContactIn>, val deleted: List<String>)
+@Serializable data class SimIn(val id: String, val payload: String)
+@Serializable data class SimsIn(val sims: List<SimIn>, val deleted: List<String>)
 @Serializable data class CommandOut(val id: String, val type: String, val payload: String, val state: String, val expiresAt: Long, val createdAt: Long = 0)
 @Serializable data class CommandsOut(val commands: List<CommandOut>)
 @Serializable data class StateIn(val state: String, val errorCode: String? = null, val messageId: String? = null)

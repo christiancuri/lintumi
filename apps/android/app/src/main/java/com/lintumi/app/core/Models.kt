@@ -30,6 +30,8 @@ data class Message(
     val code: String? = null,
     /** Set only while the content of an MMS is missing; MessageSender.retry downloads it again. */
     val download: Download? = null,
+    /** The SIM it came or went by, also when it is no longer in the phone; null when unknown. */
+    val subscriptionId: Int? = null,
 ) {
     val outgoing: Boolean get() = status != MessageStatus.Received
     val key: String get() = "${kind.wire}:$rowId"
@@ -48,5 +50,4 @@ data class Conversation(
     val canCall: Boolean,
 )
 
-data class Sim(val slot: Int, val subscriptionId: Int, val label: String)
 data class ContactHit(val name: String, val address: String, val photo: Uri?)

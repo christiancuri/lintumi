@@ -18,7 +18,9 @@ import com.lintumi.app.core.PairingRequest
 import com.lintumi.app.core.RemoteAccess
 import com.lintumi.app.core.Services
 import com.lintumi.app.core.SettingsRepository
-import com.lintumi.app.core.Sim
+import com.lintumi.app.core.SimBook
+import com.lintumi.app.core.SimColor
+import com.lintumi.app.core.SimRepository
 import com.lintumi.app.core.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,8 @@ import kotlinx.coroutines.flow.update
 
 internal class FakeServices(
     context: Context, portuguese: Boolean, theme: ThemeMode, signedIn: Boolean, setupDone: Boolean, consent: Consent,
+    /** "two", "one", or "gone" for a first line that was taken out. */
+    sims: String,
 ) : Services {
     private val now = System.currentTimeMillis()
     private val data = FakeData(now, portuguese, FakePicture.create(context))
@@ -54,22 +58,41 @@ internal class FakeServices(
             store.value.filter { it.body.contains(text, ignoreCase = true) }.sortedByDescending { it.at }
         override suspend fun contacts(text: String) =
             data.contacts.filter { it.name.contains(text, ignoreCase = true) || it.address == text }.sortedBy { it.name }
-        override fun sims() = listOf(Sim(1, 1, "SIM 1"), Sim(2, 2, "SIM 2"))
+    }
+
+    override val sims: SimRepository = object : SimRepository {
+        override val book = MutableStateFlow(
+            SimBook(
+                when (sims) {
+                    "one" -> data.lines.take(1)
+                    "gone" -> data.lines.map { if (it.slot == 1) it.copy(slot = null) else it }
+                    else -> data.lines
+                },
+            ),
+        )
+        override suspend fun edit(subscriptionId: Int, label: String?, number: String?, color: SimColor) = book.update { old ->
+            SimBook(old.all.map { if (it.subscriptionId == subscriptionId) it.copy(label = label, typedNumber = number, color = color) else it })
+        }
     }
 
     override val sender: MessageSender = object : MessageSender {
-        override suspend fun send(addresses: List<String>, body: String, simSlot: Int?, attachments: List<Attachment>): Message {
+        override suspend fun send(addresses: List<String>, body: String, subscriptionId: Int?, attachments: List<Attachment>): Message {
             val kind = if (attachments.isEmpty() && addresses.size == 1) MessageKind.Sms else MessageKind.Mms
             val message = Message(
                 kind, data.newId(), messages.threadFor(addresses), addresses, null, body,
-                System.currentTimeMillis(), MessageStatus.Pending, true, simSlot, attachments,
+                System.currentTimeMillis(), MessageStatus.Pending, true, subscriptionId, attachments, subscriptionId = subscriptionId,
             )
             store.update { it + message }
             deliver(message)
             return message
         }
 
-        override suspend fun retry(message: Message) = if (message.outgoing) deliver(message) else download(message)
+        override suspend fun retry(message: Message, subscriptionId: Int?) {
+            if (!message.outgoing) return download(message)
+            val line = subscriptionId ?: message.subscriptionId
+            store.update { all -> all.map { if (it.key == message.key) it.copy(simSlot = line, subscriptionId = line) else it } }
+            deliver(message)
+        }
 
         private suspend fun download(message: Message) {
             fun set(change: (Message) -> Message) = store.update { all -> all.map { if (it.key == message.key) change(it) else it } }

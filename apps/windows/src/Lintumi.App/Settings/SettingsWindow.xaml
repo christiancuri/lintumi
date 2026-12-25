@@ -36,6 +36,12 @@
             <TextBlock x:Name="CodesText" Style="{StaticResource PlainText}" />
           </StackPanel>
         </RadioButton>
+        <RadioButton x:Name="NotificationsItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE017;" />
+            <TextBlock x:Name="NotificationsText" Style="{StaticResource PlainText}" />
+          </StackPanel>
+        </RadioButton>
         <RadioButton x:Name="PhoneItem" Checked="OnChosen" GroupName="Panes" Style="{StaticResource NavItem}">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <TextBlock FontSize="19" Style="{StaticResource IconText}" Text="&#xE008;" />

@@ -6,11 +6,13 @@ using Lintumi.Updates;
 namespace Lintumi.Desktop;
 
 /// <summary>
-/// The command line. <c>--background</c> is how Windows starts the app at sign-in. The others are for tests:
+/// The command line. <c>--background</c> is how Windows starts the app at sign-in, and <c>----AppNotificationActivated:</c>
+/// when a notification is clicked and it is not running. The others are for tests:
 /// <code>
 /// lintumi [--server http://127.0.0.1:3100] [--data C:\folder] [--update-feed http://127.0.0.1:8080]
 /// lintumi --demo [--window main|code|codes|contacts|new|offline|failed|refused|link|panel]
-///                [--window settings|settings-codes|settings-phone|about]
+///                [--window arrived|arrived-failed|missed]
+///                [--window settings|settings-codes|settings-notifications|settings-phone|about]
 ///                [--popup code|copied|link|waiting] [--lang en|pt-BR] [--theme light|dark] [--hidden-from-sharing]
 /// </code>
 /// The demo is in debug builds only.
@@ -44,7 +46,8 @@ public sealed record LaunchOptions
         ArgumentNullException.ThrowIfNull(arguments);
         return new LaunchOptions
         {
-            IsBackground = arguments.Contains("--background"),
+            IsBackground = arguments.Contains("--background")
+                || arguments.Any(argument => argument.StartsWith("----AppNotificationActivated", StringComparison.Ordinal)),
             Server = Value("--server") is { } server && Uri.TryCreate(server, UriKind.Absolute, out var url)
                 && url.Scheme == Uri.UriSchemeHttp && url.IsLoopback && url.UserInfo.Length == 0 ? url : null,
             DataDirectory = Value("--data") is { } data && Path.IsPathFullyQualified(data) ? data : null,

@@ -17,6 +17,13 @@ public sealed partial class CodeCardRowView : RowView
         var wasCopied = _row is { IsCopied: true };
         _row = (CodeCardRow)content;
         Code.Text = _row.Code;
+        LineRow.Visibility = Look.ShownIf(_row.Line is not null);
+        if (_row.Line is { } line)
+        {
+            LineMark.Show(line.Color);
+            LineName.Text = line.Name;
+        }
+
         CopyIcon.Text = _row.IsCopied ? Glyphs.Check : Glyphs.Copy;
         CopyText.Text = App.Model.T[_row.IsCopied ? "Copied" : "Copy code"];
         AutomationProperties.SetName(CopyButton, CopyText.Text);

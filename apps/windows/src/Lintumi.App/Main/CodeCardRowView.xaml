@@ -9,7 +9,13 @@
       <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="Auto" />
     </Grid.ColumnDefinitions>
-    <TextBlock x:Name="Code" VerticalAlignment="Center" FontSize="24" IsTextSelectionEnabled="True" Style="{StaticResource CodeText}" />
+    <StackPanel VerticalAlignment="Center">
+      <TextBlock x:Name="Code" FontSize="24" IsTextSelectionEnabled="True" Style="{StaticResource CodeText}" />
+      <StackPanel x:Name="LineRow" Orientation="Horizontal" Spacing="6">
+        <controls:SimMark x:Name="LineMark" VerticalAlignment="Center" />
+        <TextBlock x:Name="LineName" Style="{StaticResource TinyText}" />
+      </StackPanel>
+    </StackPanel>
     <Button x:Name="CopyButton" Grid.Column="1" Click="OnCopy" Style="{StaticResource CodeButton}">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <TextBlock x:Name="CopyIcon" FontSize="18" Style="{StaticResource IconText}" />

@@ -8,7 +8,7 @@ public sealed partial class SyncEngine
     {
         var isHistory = !_store.HasHistory;
         var askedForKeys = false;
-        var fresh = new List<string>();
+        var (fresh, late) = (new List<string>(), new List<string>());
         for (var hasMore = true; hasMore;)
         {
             var since = _store.Seq;
@@ -27,7 +27,7 @@ public sealed partial class SyncEngine
 
             // The account may have been wiped while waiting.
             cancellation.ThrowIfCancellationRequested();
-            fresh.AddRange(Apply(page, isHistory));
+            Apply(page, isHistory, fresh, late);
             hasMore = page.HasMore;
             if (hasMore)
             {
@@ -37,11 +37,12 @@ public sealed partial class SyncEngine
 
         if (isHistory)
         {
-            _store.SetHasHistory();
+            _store.SetHasHistory(_time.GetUtcNow().ToUnixTimeMilliseconds());
         }
 
         Publish();
         Announce(fresh);
+        AnnounceMissed(late);
     }
 
     private void Announce(List<string> fresh)
@@ -59,11 +60,30 @@ public sealed partial class SyncEngine
         }
     }
 
-    /// <summary>Stores a page, all or nothing with its reading position. Returns the texts worth a pop-up.</summary>
-    private List<string> Apply(Changes page, bool isHistory)
+    private void AnnounceMissed(List<string> late)
+    {
+        if (late.Count == 0)
+        {
+            return;
+        }
+
+        // Some may have been read or deleted by a later page.
+        var missed = late.ToHashSet(StringComparer.Ordinal);
+        var ids = _inbox.Conversations.SelectMany(conversation => conversation.Items)
+            .Where(item => item.IsUnread && missed.Contains(item.Id)).Select(item => item.Id).ToValueList();
+        if (ids.Count > 0)
+        {
+            Emit(new SyncEvent.Missed(ids));
+        }
+    }
+
+    /// <summary>Stores a page, all or nothing with its reading position.</summary>
+    /// <param name="fresh">Gets the texts worth a pop-up.</param>
+    /// <param name="late">Gets those that came while this PC was away.</param>
+    private void Apply(Changes page, bool isHistory, List<string> fresh, List<string> late)
     {
         Save(page);
-        var fresh = new List<string>();
+        var (now, historyEnd) = (_time.GetUtcNow(), UnixTime.FromMilliseconds(_store.HistoryEnd));
         foreach (var (id, message) in page.Messages)
         {
             if (message is null)
@@ -79,9 +99,14 @@ public sealed partial class SyncEngine
                 continue;
             }
 
-            if (PopupRule.IsFresh(message, _messages.ContainsKey(id), isHistory, _time.GetUtcNow()))
+            var isKnown = _messages.ContainsKey(id);
+            if (PopupRule.IsFresh(message, isKnown, isHistory, now))
             {
                 fresh.Add(id);
+            }
+            else if (PopupRule.IsLate(message, isKnown, isHistory, now, historyEnd))
+            {
+                late.Add(id);
             }
 
             Set(_messages, id, Open(message));
@@ -93,12 +118,15 @@ public sealed partial class SyncEngine
             Set(_people, id, contact is null ? null : Open(contact));
         }
 
+        foreach (var (id, sim) in page.Sims)
+        {
+            Set(_lines, id, sim is null ? null : Open(sim));
+        }
+
         foreach (var command in page.Commands)
         {
             ReloadCommand(command.Id);
         }
-
-        return fresh;
     }
 
     private void Save(Changes page) => _store.Transaction(() =>
@@ -127,6 +155,18 @@ public sealed partial class SyncEngine
             }
         }
 
+        foreach (var (id, sim) in page.Sims)
+        {
+            if (sim is null)
+            {
+                _store.DeleteSim(id);
+            }
+            else
+            {
+                _store.Put(sim);
+            }
+        }
+
         foreach (var command in page.Commands)
         {
             _store.Put(command, isLocal: false);
@@ -152,6 +192,12 @@ public sealed partial class SyncEngine
             Set(_people, contact.Id, Open(contact));
         }
 
+        _lines.Clear();
+        foreach (var sim in _store.Sims())
+        {
+            Set(_lines, sim.Id, Open(sim));
+        }
+
         _commands.Clear();
         foreach (var stored in _store.Commands())
         {
@@ -175,6 +221,11 @@ public sealed partial class SyncEngine
 
     private Person? Open(Contact contact) =>
         Open<ContactPayload>(contact.Payload, EnvelopeKind.Contact, contact.Id) is { } payload ? new(payload.Name, payload.Address) : null;
+
+    private PhoneLine? Open(SimRecord sim) =>
+        Open<SimPayload>(sim.Payload, EnvelopeKind.Sim, sim.Id) is { } payload
+            ? new(sim.Id, payload.Slot, payload.Label, payload.Carrier, payload.Number, payload.Color)
+            : null;
 
     private PlainCommand? Open(RecordStore.StoredCommand stored)
     {
@@ -227,6 +278,7 @@ public sealed partial class SyncEngine
         page.Commands.Select(command => command.Payload)
             .Concat(page.Messages.Select(change => change.Record?.Payload))
             .Concat(page.Contacts.Select(change => change.Record?.Payload))
+            .Concat(page.Sims.Select(change => change.Record?.Payload))
             .Any(envelope => envelope?.Split('.') is [_, var epoch, _, _] && !_ring.Bundle.Keys.ContainsKey(epoch));
 
     /// <summary>

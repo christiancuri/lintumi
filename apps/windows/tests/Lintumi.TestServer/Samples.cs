@@ -19,6 +19,12 @@ internal static class SampleData
     private const string Tomas = "+552155500177";
     private const int Day = 24 * 60;
 
+    public static SimPayload[] Lines { get; } =
+    [
+        new(1, null, "Claro", "+5511555501234", SimColor.Blue),
+        new(2, "Work", "Vivo", "+5511555500162", SimColor.Violet),
+    ];
+
     public static IReadOnlyList<SampleConversation> Conversations(bool portuguese)
     {
         string Say(string english, string brazilian) => portuguese ? brazilian : english;

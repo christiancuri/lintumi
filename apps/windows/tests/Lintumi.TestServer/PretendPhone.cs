@@ -19,7 +19,7 @@ internal enum SendAnswer
 
 /// <summary>A command the phone carried out, opened with the real keys.</summary>
 internal sealed record DoneCommand(
-    string Id, CommandType Type, IReadOnlyList<string>? Addresses = null, string? Body = null, int? Sim = null, string? ConversationId = null,
+    string Id, CommandType Type, IReadOnlyList<string>? Addresses = null, string? Body = null, int? Sim = null, string? SimId = null, string? ConversationId = null,
     long? UpTo = null, IReadOnlyList<string>? MessageIds = null);
 
 /// <summary>A file of a text.</summary>
@@ -47,6 +47,7 @@ internal sealed class PretendPhone : IDisposable
     /// <summary>Public keys read from QR codes, by device.</summary>
     private readonly ConcurrentDictionary<string, string> _deviceKeys = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<DoneCommand> _done = new();
+    private readonly Dictionary<int, string> _lines = [];
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private CancellationTokenSource? _online;
     private Task _listening = Task.CompletedTask;
@@ -181,12 +182,31 @@ internal sealed class PretendPhone : IDisposable
                 From = from,
                 Body = body,
                 Sim = sim,
+                SimId = LineId(sim),
                 Attachments = attachment is null ? null : [attachment],
             });
             await PutAsync([_texts[id].Record]);
         });
         return id;
     }
+
+    /// <summary>The lines in the phone. One that is no longer named stays known, without a place.</summary>
+    public Task PutLinesAsync(params SimPayload[] lines) => InTurnAsync(async () =>
+    {
+        _lines.Clear();
+        foreach (var line in lines)
+        {
+            // The number stands for the card, which the real one knows by an id of Android.
+            var id = RecordId.Make(Bundle.ConvKey, RecordId.SimText(_installId, line.Number ?? $"{line.Slot}"));
+            if (line.Slot is { } slot)
+            {
+                _lines[slot] = id;
+            }
+
+            var record = new SimRecord { Id = id, Payload = new KeyRing(Bundle).Seal(CoreJson.Encode(line), EnvelopeKind.Sim, id), Seq = 0 };
+            await _api.SendAsync("PUT", "sync/sims", new { sims = new[] { record }, deleted = Array.Empty<string>() });
+        }
+    });
 
     /// <summary>History, as after the first sign-in.</summary>
     public Task AddAsync(IReadOnlyList<SampleConversation> conversations) => InTurnAsync(async () =>
@@ -212,6 +232,7 @@ internal sealed class PretendPhone : IDisposable
                     From = text.IsMine ? null : text.From ?? addresses[0],
                     Body = text.Body,
                     Sim = conversation.Sim,
+                    SimId = LineId(conversation.Sim),
                 };
                 var age = TimeSpan.FromMinutes(text.MinutesAgo);
                 var id = text.IsMine
@@ -280,12 +301,17 @@ internal sealed class PretendPhone : IDisposable
         }
     }
 
-    public Task MoveAsync(Command command, CommandState state, string? messageId = null)
+    public Task MoveAsync(Command command, CommandState state, string? messageId = null, string? errorCode = null)
     {
         var body = new Dictionary<string, string> { ["state"] = Wire<CommandState>.Name(state) };
         if (messageId is not null)
         {
             body["messageId"] = messageId;
+        }
+
+        if (errorCode is not null)
+        {
+            body["errorCode"] = errorCode;
         }
 
         return _api.SendAsync("POST", $"commands/{command.Id}/state", body);
@@ -308,6 +334,8 @@ internal sealed class PretendPhone : IDisposable
         _uploads.Dispose();
         _turn.Dispose();
     }
+
+    private string? LineId(int? sim) => sim is { } slot ? _lines.GetValueOrDefault(slot) : null;
 
     private static string NewKey() => Base64Url.Encode(RandomNumberGenerator.GetBytes(32));
 
@@ -434,7 +462,7 @@ internal sealed class PretendPhone : IDisposable
         {
             case CommandType.Send:
                 var send = CoreJson.Decode<SendPayload>(json);
-                _done.Enqueue(new(command.Id, command.Type, send.Addresses, send.Body, send.Sim));
+                _done.Enqueue(new(command.Id, command.Type, send.Addresses, send.Body, send.Sim, send.SimId));
                 await SendTextAsync(command, send);
                 break;
             case CommandType.MarkRead:
@@ -485,6 +513,12 @@ internal sealed class PretendPhone : IDisposable
 
         await MoveAsync(command, CommandState.Accepted);
         await Task.Delay(Pace);
+        if (send.SimId is not null && !_lines.ContainsValue(send.SimId))
+        {
+            await MoveAsync(command, CommandState.Failed, errorCode: "sim_missing");
+            return;
+        }
+
         var addresses = send.Addresses.Select(Normalize).ToValueList();
         if (Answer == SendAnswer.Uncertain || Answer == SendAnswer.Fail || addresses.Contains(FailingNumber))
         {
@@ -494,7 +528,7 @@ internal sealed class PretendPhone : IDisposable
         }
 
         var id = Keep(
-            new MessagePayload { Addresses = addresses, Body = send.Body, Sim = send.Sim ?? 1, CommandId = command.Id },
+            new MessagePayload { Addresses = addresses, Body = send.Body, Sim = send.Sim ?? 1, SimId = send.SimId ?? LineId(send.Sim ?? 1), CommandId = command.Id },
             Direction.Outgoing,
             MessageStatus.Sent,
             isRead: true);

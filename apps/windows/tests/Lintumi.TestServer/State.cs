@@ -61,6 +61,8 @@ internal sealed class AccountState
 
     public Dictionary<string, Synced<Contact>> Contacts { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<string, Synced<SimRecord>> Sims { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Oldest first.</summary>
     public List<Command> Commands { get; } = [];
 

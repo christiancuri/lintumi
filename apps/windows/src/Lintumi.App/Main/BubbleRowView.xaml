@@ -38,12 +38,18 @@
     <Border x:Name="Bubble" Padding="15,8,15,9">
       <TextBlock x:Name="Body" FontSize="15" IsTextSelectionEnabled="True" LineHeight="21" TextTrimming="None" TextWrapping="Wrap" />
     </Border>
-    <StackPanel x:Name="Status" Margin="4,0" Orientation="Horizontal" Spacing="6">
-      <TextBlock x:Name="StatusIcon" FontSize="14" />
-      <TextBlock x:Name="Caption" VerticalAlignment="Center" />
+    <StackPanel x:Name="LineRow" Margin="4,0" Orientation="Horizontal" Spacing="6">
+      <controls:SimMark x:Name="LineMark" VerticalAlignment="Center" />
+      <TextBlock x:Name="LineName" Style="{StaticResource TinyText}" />
+    </StackPanel>
+    <controls:WrapPanel x:Name="Status" Margin="4,0" Spacing="6">
+      <StackPanel Padding="0,2" Orientation="Horizontal" Spacing="6">
+        <TextBlock x:Name="StatusIcon" FontSize="14" />
+        <TextBlock x:Name="Caption" VerticalAlignment="Center" />
+      </StackPanel>
       <Button x:Name="RetryButton" Click="OnRetry" Style="{StaticResource SmallLink}" />
       <Button x:Name="RemoveButton" Click="OnRemove" Style="{StaticResource SmallLink}" />
       <Button x:Name="CancelButton" Click="OnCancel" Style="{StaticResource SmallLink}" />
-    </StackPanel>
+    </controls:WrapPanel>
   </StackPanel>
 </controls:RowView>

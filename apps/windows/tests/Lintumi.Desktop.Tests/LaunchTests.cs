@@ -14,6 +14,7 @@ public sealed class LaunchTests
         Assert.True(options is { IsDemo: true, IsBackground: false, Window: "codes", Language: AppLanguage.Portuguese, Theme: AppTheme.Dark });
         Assert.Equal((folder, 3100), (options.DataDirectory, options.Server?.Port));
         Assert.True(LaunchOptions.Parse(["--background"]).IsBackground);
+        Assert.True(LaunchOptions.Parse(["----AppNotificationActivated:"]).IsBackground); // The click says what to show.
     }
 
     [Theory]

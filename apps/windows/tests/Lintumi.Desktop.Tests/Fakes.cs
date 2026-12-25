@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Threading.Channels;
 using Lintumi.Core;
 using Lintumi.Desktop.Localization;
+using Lintumi.Desktop.Notifications;
 using Lintumi.Desktop.Popup;
 using Lintumi.Desktop.Settings;
 
@@ -14,7 +15,7 @@ internal sealed class Stage
     {
         Preferences = new Preferences(new SettingsFile(null), new Strings([language], CultureInfo.GetCultureInfo(language)));
         Model = new AppModel(new AppServices(
-            Preferences, Accounts, Sessions, Popup, Clipboard, Shell, (action, _) => Errors.Add(action), Time));
+            Preferences, Accounts, Sessions, Popup, Notifications, Clipboard, Shell, (action, _) => Errors.Add(action), Time));
         if (isLinked)
         {
             Accounts.Value = new Account();
@@ -30,6 +31,8 @@ internal sealed class Stage
     public FakeSessions Sessions { get; } = new();
 
     public FakePopup Popup { get; } = new();
+
+    public FakeNotifications Notifications { get; } = new();
 
     public FakeClipboard Clipboard { get; } = new();
 
@@ -62,35 +65,42 @@ internal static class Texts
     public const string Marina = "+15550100001";
     public const string Bank = "40404";
 
+    public static readonly PhoneLine Claro = new("claro", 1, null, "Claro", "+5511555501234", SimColor.Blue);
+    public static readonly PhoneLine Work = new("work", 2, "Work", "Vivo", "+5511555505678", SimColor.Violet);
+
     public static readonly DateTimeOffset Noon = new(2026, 3, 18, 12, 0, 0, TimeSpan.Zero);
 
     public static readonly Person[] People = [new("Marina Sales", Marina), new("Tomás Rey", "+15550100002")];
 
-    public static PlainMessage In(string id, string from, string body, DateTimeOffset? at = null, int? sim = null, bool isRead = false, string? conversation = null) =>
-        Make(id, conversation ?? from, Direction.Incoming, [from], from, body, at, sim, isRead);
+    public static PlainMessage In(string id, string from, string body, DateTimeOffset? at = null, int? sim = null, bool isRead = false, string? conversation = null, string? simId = null) =>
+        Make(id, conversation ?? from, Direction.Incoming, [from], from, body, at, sim, isRead, simId);
 
     public static PlainMessage Out(string id, string to, string body, DateTimeOffset? at = null) =>
         Make(id, to, Direction.Outgoing, [to], null, body, at, null, true);
 
-    public static PlainCommand Sending(string id, string to, string body, CommandState state) => new(
+    public static PlainCommand Sending(string id, string to, string body, CommandState state, string? error = null, int? sim = null, string? simId = null) => new(
         new Command
         {
             Id = id,
             Type = CommandType.Send,
             Payload = "",
             State = state,
+            ErrorCode = error,
             CreatedAt = Noon.AddMinutes(30).ToUnixTimeMilliseconds(),
             ExpiresAt = Noon.AddDays(1).ToUnixTimeMilliseconds(),
             DeviceId = "pc",
             Seq = 0,
         },
-        Send: new SendPayload([to], body));
+        Send: new SendPayload([to], body, sim, simId));
 
-    public static Inbox Inbox(IEnumerable<PlainMessage> messages, params PlainCommand[] commands) =>
-        Core.Inbox.Build(messages, People, commands, now: Noon.AddHours(1));
+    public static Inbox Inbox(IEnumerable<PlainMessage> messages, params PlainCommand[] commands) => Inbox([], messages, commands);
+
+    public static Inbox Inbox(PhoneLine[] lines, IEnumerable<PlainMessage> messages, params PlainCommand[] commands) =>
+        Core.Inbox.Build(messages, People, commands, now: Noon.AddHours(1), lines: lines);
 
     private static PlainMessage Make(
-        string id, string conversation, Direction direction, ValueList<string> addresses, string? from, string body, DateTimeOffset? at, int? sim, bool isRead) => new(
+        string id, string conversation, Direction direction, ValueList<string> addresses, string? from, string body, DateTimeOffset? at, int? sim, bool isRead,
+        string? simId = null) => new(
         new Message
         {
             Id = id,
@@ -102,7 +112,7 @@ internal static class Texts
             Payload = "",
             Seq = 0,
         },
-        new MessagePayload { Addresses = addresses, From = from, Body = body, Sim = sim });
+        new MessagePayload { Addresses = addresses, From = from, Body = body, Sim = sim, SimId = simId });
 }
 
 internal sealed class FakeAccounts : IAccountStore
@@ -156,6 +166,9 @@ internal sealed class FakeSession : ISession
     /// <summary>What it was asked, in order.</summary>
     public List<string> Calls { get; } = [];
 
+    /// <summary>What the last text was to go out with.</summary>
+    public (int? Sim, string? SimId)? LastLine { get; private set; }
+
     public Exception? Failure { get; set; }
 
     public byte[] File { get; set; } = [];
@@ -170,8 +183,9 @@ internal sealed class FakeSession : ISession
 
     public Task UnlinkAsync() => Note("unlink");
 
-    public async Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim)
+    public async Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string? simId = null)
     {
+        LastLine = (sim, simId);
         await Note($"send {string.Join(',', addresses)} {sim} {body}");
         return "sent";
     }
@@ -218,6 +232,41 @@ internal sealed class FakePopup : IPopup
     public void Show(PopupContent content, Action? action = null, TimeSpan? duration = null) => (Content, Action, Duration) = (content, action, duration);
 
     public void Dismiss() => Content = null;
+}
+
+internal sealed class FakeNotifications : INotifications
+{
+    /// <summary>What is on the screen or in the notification center.</summary>
+    public List<TextNotification> Shown { get; } = [];
+
+    /// <summary>What an earlier run left there.</summary>
+    public List<(string Group, string Tag)> Left { get; } = [];
+
+    public NotificationAccess Access => NotificationAccess.Allowed;
+
+    public void Show(TextNotification notification)
+    {
+        Remove(notification.Group, notification.Tag);
+        Shown.Add(notification);
+    }
+
+    public void Remove(string group, string tag)
+    {
+        Shown.RemoveAll(shown => shown.Group == group && shown.Tag == tag);
+        Left.Remove((group, tag));
+    }
+
+    public void RemoveAll()
+    {
+        Shown.Clear();
+        Left.Clear();
+    }
+
+    public Task<IReadOnlyList<(string Group, string Tag)>> ShownAsync() => Task.FromResult<IReadOnlyList<(string Group, string Tag)>>([.. Left]);
+
+    public void OpenSystemSettings()
+    {
+    }
 }
 
 internal sealed class FakeClipboard : IClipboard

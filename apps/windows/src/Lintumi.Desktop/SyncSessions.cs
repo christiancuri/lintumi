@@ -29,7 +29,7 @@ public sealed class SyncSessions(IAccountStore accounts, string directory, Actio
 
         public Task UnlinkAsync() => engine.UnlinkAsync();
 
-        public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim) => engine.SendAsync(addresses, body, sim);
+        public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string? simId) => engine.SendAsync(addresses, body, sim, simId);
 
         public Task CancelAsync(string commandId) => engine.CancelAsync(commandId);
 

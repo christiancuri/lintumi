@@ -69,6 +69,96 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact(Timeout = 60_000)]
+    public async Task An_update_from_0_3_0_reads_again_and_brings_the_SIMs_without_a_sound()
+    {
+        // It was read past the SIMs, and has a text that nobody saw yet.
+        _server.On("GET sync/changes", 200, Page(5, more: false, Text("a", "Hi", 1)));
+        string sent;
+        await using (var old = Engine(_directory))
+        {
+            await old.PullAsync();
+            old.IsFlushing = true;
+            sent = await old.SendAsync(["40404"], "Yes", null);
+        }
+
+        using (var db = new Database(Path.Combine(_directory, "records.sqlite")))
+        {
+            db.Execute("DROP TABLE sims; DELETE FROM meta WHERE key = 'history_end';");
+        }
+
+        var id = "sim-1";
+        var sim = new KeyRing(_account.Bundle).Seal(CoreJson.Encode(new SimPayload(1, null, "Claro", null, SimColor.Blue)), EnvelopeKind.Sim, id);
+        var asked = "";
+        _server.On("GET sync/changes", request =>
+        {
+            asked = request.Url.Query;
+            var page = JsonNode.Parse(Page(5, more: false, Text("a", "Hi", 1)))!;
+            page["sims"] = JsonNode.Parse($$"""[{"id":"{{id}}","payload":"{{sim}}","seq":3}]""");
+            return (200, page.ToJsonString());
+        });
+        await using var engine = Engine(_directory);
+        using var stop = new CancellationTokenSource();
+        var run = engine.RunAsync(stop.Token);
+        await foreach (var found in engine.Events)
+        {
+            Assert.False(found is SyncEvent.Arrived or SyncEvent.Missed);
+            if (found is SyncEvent.Connected(true))
+            {
+                _server.Change(5);
+            }
+            else if (found is SyncEvent.InboxChanged { Inbox.Lines.Count: > 0 })
+            {
+                break;
+            }
+        }
+
+        Assert.Equal("?since=0&limit=500", asked);
+        Assert.Equal("Claro", Assert.Single(engine.Inbox.Lines).Carrier);
+        Assert.Equal(new[] { "a", sent }.Order(), engine.Inbox.Conversations.SelectMany(conversation => conversation.Items).Select(item => item.Id).Order());
+        await engine.PullAsync();
+        Assert.Equal("?since=5&limit=500", asked);
+        await stop.CancelAsync();
+        await run;
+        await foreach (var found in engine.Events)
+        {
+            Assert.False(found is SyncEvent.Arrived or SyncEvent.Missed);
+        }
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task Texts_from_while_the_PC_was_off_are_counted_once()
+    {
+        _server.On("GET sync/changes", 200, Page(1, more: false, Text("a", "Hi", 1)));
+        await using (var first = Engine(_directory))
+        {
+            await first.PullAsync();
+        }
+
+        // As if that was an hour ago.
+        using (var db = new Database(Path.Combine(_directory, "records.sqlite")))
+        {
+            db.Execute("UPDATE meta SET value = value - 3600000 WHERE key = 'history_end'");
+        }
+
+        var (old, late) = (TimeSpan.FromHours(2), TimeSpan.FromMinutes(10));
+        _server.On("GET sync/changes", 200, Page(5, more: false, Text("b", "Ho", 2, age: late), Text("c", "Ha", 3, age: late), Text("d", "Old", 4, age: old)));
+        await using var engine = Engine(_directory);
+        await engine.PullAsync();
+        await engine.PullAsync();
+        await foreach (var found in engine.Events)
+        {
+            Assert.IsNotType<SyncEvent.Arrived>(found);
+            if (found is SyncEvent.Missed missed)
+            {
+                Assert.Equal(["b", "c"], missed.Ids.Order());
+                break;
+            }
+        }
+
+        await AssertSilentAsync(engine);
+    }
+
+    [Fact(Timeout = 60_000)]
     public async Task A_text_waits_for_the_server_and_keeps_its_id()
     {
         await using var engine = Engine();
@@ -347,6 +437,18 @@ public sealed class SyncEngineTests : IDisposable
         }
     }
 
+    /// <summary>What is left to read has nothing to tell the user.</summary>
+    private static async Task AssertSilentAsync(SyncEngine engine)
+    {
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
+        await engine.RunAsync(stop.Token);
+        await foreach (var found in engine.Events)
+        {
+            Assert.False(found is SyncEvent.Arrived or SyncEvent.Missed);
+        }
+    }
+
     private static async Task<bool?> RefusalAsync(SyncEngine engine)
     {
         await foreach (var found in engine.Events)
@@ -395,7 +497,7 @@ public sealed class SyncEngineTests : IDisposable
         _server.On("GET keys/me", 200, JsonSerializer.Serialize(new { epoch = 2, publicKey = wrapped.PublicKey, wrapped = wrapped.Wrapped }));
     }
 
-    private string Text(string id, string body, int seq, AccountBundle? bundle = null)
+    private string Text(string id, string body, int seq, AccountBundle? bundle = null, TimeSpan age = default)
     {
         var payload = CoreJson.Encode(new MessagePayload { Addresses = ["40404"], From = "40404", Body = body, Sim = 1 });
         return Encoding.UTF8.GetString(CoreJson.Encode(new Message
@@ -403,7 +505,7 @@ public sealed class SyncEngineTests : IDisposable
             Id = id,
             ConversationId = "c",
             Direction = Direction.Incoming,
-            At = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            At = (DateTimeOffset.UtcNow - age).ToUnixTimeMilliseconds(),
             Read = false,
             Status = MessageStatus.Received,
             Payload = new KeyRing(bundle ?? _account.Bundle).Seal(payload, EnvelopeKind.Message, id),

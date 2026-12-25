@@ -26,7 +26,11 @@ public static class Program
     private static int Main(string[] args)
     {
         // First: started by the installer, the process ends here.
-        InstallHooks.Build().OnBeforeUninstallFastCallback(_ => new Startup().Turn(false)).Run();
+        InstallHooks.Build().OnBeforeUninstallFastCallback(_ =>
+        {
+            new Startup().Turn(false);
+            SystemNotifications.Uninstall();
+        }).Run();
         var options = LaunchOptions.Parse(args);
         if (options.DataDirectory is { } data)
         {

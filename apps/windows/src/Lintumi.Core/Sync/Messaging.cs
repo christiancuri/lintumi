@@ -4,7 +4,8 @@ namespace Lintumi.Core;
 public interface IMessaging
 {
     /// <summary>Hands a text to the phone. Returns the id of the command.</summary>
-    Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim);
+    /// <param name="simId">The line, which is in the slot <paramref name="sim"/>.</param>
+    Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string? simId = null);
 
     /// <summary>Takes back a text that the phone does not have yet.</summary>
     Task CancelAsync(string commandId);
@@ -43,6 +44,9 @@ public abstract record SyncEvent
         /// <summary>Without the name, in case it ends in a log.</summary>
         public override string ToString() => $"Arrived({Item.Id})";
     }
+
+    /// <summary>Unread texts that came while this PC was away, by id.</summary>
+    public sealed record Missed(ValueList<string> Ids) : SyncEvent;
 
     /// <summary>
     /// The server gave a key that may not be the phone's. It is not used, and only linking again helps. False once a good

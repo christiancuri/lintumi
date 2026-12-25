@@ -53,11 +53,14 @@ internal sealed class RecordStore : IDisposable
     /// <summary>Set once the first full read ended: before that, everything is history.</summary>
     public bool HasHistory => _db.Query("SELECT value FROM meta WHERE key = 'history'", row => row.GetInt64(0)).Count > 0;
 
-    public void SetHasHistory() => _db.Execute("INSERT OR REPLACE INTO meta VALUES ('history', 1)");
+    /// <summary>When that first read ended, in milliseconds.</summary>
+    public long HistoryEnd => _db.Query("SELECT value FROM meta WHERE key = 'history_end'", row => row.GetInt64(0)).FirstOrDefault();
+
+    public void SetHasHistory(long end) => _db.Execute("INSERT OR REPLACE INTO meta VALUES ('history', 1), ('history_end', $1)", end);
 
     public void Transaction(Action work) => _db.Transaction(work);
 
-    // Messages and contacts
+    // Messages, contacts and SIMs
 
     public List<Message> Messages() => Known(_db.Query("SELECT id, conversation, direction, at, read, status, payload, seq FROM messages", row =>
         Wire<Direction>.Parse(row.GetString(2)) is { } direction && Wire<MessageStatus>.Parse(row.GetString(5)) is { } status
@@ -105,6 +108,14 @@ internal sealed class RecordStore : IDisposable
         _db.Execute("INSERT OR REPLACE INTO contacts VALUES ($1, $2, $3)", contact.Id, contact.Payload, contact.Seq);
 
     public void DeleteContact(string id) => _db.Execute("DELETE FROM contacts WHERE id = $1", id);
+
+    public List<SimRecord> Sims() => _db.Query(
+        "SELECT id, payload, seq FROM sims",
+        row => new SimRecord { Id = row.GetString(0), Payload = row.GetString(1), Seq = row.GetInt64(2) });
+
+    public void Put(SimRecord sim) => _db.Execute("INSERT OR REPLACE INTO sims VALUES ($1, $2, $3)", sim.Id, sim.Payload, sim.Seq);
+
+    public void DeleteSim(string id) => _db.Execute("DELETE FROM sims WHERE id = $1", id);
 
     // Commands
 
@@ -226,6 +237,19 @@ internal sealed class RecordStore : IDisposable
             CREATE TABLE IF NOT EXISTS tombstones (id TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, read_up_to INTEGER NOT NULL, archived_at INTEGER);
             """);
+        // Versions up to 0.3.0 did not write down when the first read ended: the newest text they have is close enough.
+        db.Execute(
+            """
+            INSERT INTO meta SELECT 'history_end', COALESCE((SELECT MAX(at) FROM messages), CAST(strftime('%s', 'now') AS INTEGER) * 1000)
+            WHERE EXISTS (SELECT 1 FROM meta WHERE key = 'history') AND NOT EXISTS (SELECT 1 FROM meta WHERE key = 'history_end')
+            """);
+        if (db.Query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sims'", row => row.GetInt64(0)).Count == 0)
+        {
+            // Versions up to 0.3.0 read past the SIMs without keeping them. Reading from the start again brings them, and
+            // changes nothing else: every record comes in its newest state.
+            db.Transaction(() => db.Execute(
+                "CREATE TABLE sims (id TEXT PRIMARY KEY, payload TEXT NOT NULL, seq INTEGER NOT NULL); DELETE FROM meta WHERE key = 'seq';"));
+        }
     }
 
     /// <summary>
@@ -243,8 +267,8 @@ internal sealed class RecordStore : IDisposable
         {
             db.Execute(
                 """
-                DELETE FROM meta; DELETE FROM owner; DELETE FROM messages; DELETE FROM contacts; DELETE FROM commands;
-                DELETE FROM tombstones; DELETE FROM conversations;
+                DELETE FROM meta; DELETE FROM owner; DELETE FROM messages; DELETE FROM contacts; DELETE FROM sims;
+                DELETE FROM commands; DELETE FROM tombstones; DELETE FROM conversations;
                 """);
             db.Execute("INSERT INTO owner VALUES ($1)", deviceId);
         });

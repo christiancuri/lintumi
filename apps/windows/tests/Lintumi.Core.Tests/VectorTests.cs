@@ -53,6 +53,7 @@ public sealed class VectorTests
             {
                 "conversation" => RecordId.ConversationText(v.Addresses!),
                 "message" => RecordId.MessageText(v.InstallId!, v.Provider!, v.RowId!),
+                "sim" => RecordId.SimText(v.InstallId!, v.SubscriptionId!),
                 _ => RecordId.ContactText(v.Address!),
             };
             Assert.Equal(v.Text, text);
@@ -195,6 +196,7 @@ public sealed class VectorTests
     {
         ["message"] => EnvelopeKind.Message,
         ["contact"] => EnvelopeKind.Contact,
+        ["sim"] => EnvelopeKind.Sim,
         [_, var type, var expiresAt] =>
             EnvelopeKind.Command(Wire<CommandType>.Parse(type)!.Value, long.Parse(expiresAt, System.Globalization.CultureInfo.InvariantCulture)),
         _ => throw new ArgumentException("unknown kind", nameof(text)),

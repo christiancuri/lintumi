@@ -31,7 +31,7 @@ public sealed class LiveTests
         };
         var (popup, clipboard) = (new FakePopup(), new FakeClipboard());
         using var model = new AppModel(new AppServices(
-            preferences, accounts, sessions, popup, clipboard, new FakeShell(), (_, _) => { }, TimeProvider.System));
+            preferences, accounts, sessions, popup, new FakeNotifications(), clipboard, new FakeShell(), (_, _) => { }, TimeProvider.System));
 
         // Link.
         model.Start();

@@ -22,6 +22,7 @@ public sealed partial class PanelRowView : RowView
         var row = (ConversationRow)content;
         Circle.Show(row.Avatar);
         Title.Text = row.Title;
+        LineMark.Show(row.Line);
         Date.Text = row.Date;
         Preview.Text = row.Preview;
         AutomationProperties.SetName(Line, row.Label);

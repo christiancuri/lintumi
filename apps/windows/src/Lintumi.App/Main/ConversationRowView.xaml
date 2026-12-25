@@ -18,11 +18,13 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <TextBlock x:Name="Title" FontSize="15" Style="{StaticResource MediumText}" />
-      <TextBlock x:Name="Date" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource TinyText}" />
-      <TextBlock x:Name="UnreadDate" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource TealBrush}" Style="{StaticResource TinyText}" />
-      <Grid Grid.Row="1" Grid.ColumnSpan="2">
+      <controls:SimMark x:Name="LineMark" Grid.Column="1" VerticalAlignment="Center" />
+      <TextBlock x:Name="Date" Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource TinyText}" />
+      <TextBlock x:Name="UnreadDate" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TealBrush}" Style="{StaticResource TinyText}" />
+      <Grid Grid.Row="1" Grid.ColumnSpan="3">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />

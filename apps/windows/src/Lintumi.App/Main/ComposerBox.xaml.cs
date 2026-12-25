@@ -36,6 +36,16 @@ public sealed partial class ComposerBox : UserControl
         }
 
         SendButton.IsEnabled = draft.Trim().Length > 0;
+        var line = model.Line(conversation);
+        LineButton.Visibility = Look.ShownIf(line is not null);
+        if (line is not null)
+        {
+            LineMark.Show(line.Color);
+            LineName.Text = model.Inbox.NameOf(line);
+            Look.Name(LineButton, t.Format("Sends from {0}. Click to change", LineName.Text));
+        }
+
+        // A phone that does not name its lines.
         var sim = model.Sim(conversation);
         SimButton.Visibility = Look.ShownIf(sim is not null);
         if (sim is { } number)
@@ -67,6 +77,8 @@ public sealed partial class ComposerBox : UserControl
     }
 
     private void OnSim(object sender, RoutedEventArgs e) => App.Model.SwapSim(_conversation);
+
+    private void OnLine(object sender, RoutedEventArgs e) => Menus.Lines(App.Model, _conversation).ShowAt(LineButton);
 
     private void OnSend(object sender, RoutedEventArgs e) => Send();
 

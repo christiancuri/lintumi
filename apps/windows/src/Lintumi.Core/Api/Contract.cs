@@ -76,6 +76,15 @@ public sealed record Contact
     public required long Seq { get; init; }
 }
 
+public sealed record SimRecord
+{
+    public required string Id { get; init; }
+
+    public required string Payload { get; init; }
+
+    public required long Seq { get; init; }
+}
+
 public sealed record Command
 {
     public required string Id { get; init; }
@@ -110,6 +119,10 @@ internal sealed record Changes
 
     [JsonConverter(typeof(ChangesConverter<Contact>))]
     public required IReadOnlyList<Change<Contact>> Contacts { get; init; }
+
+    /// <summary>Servers up to 0.3.0 leave it out.</summary>
+    [JsonConverter(typeof(ChangesConverter<SimRecord>))]
+    public IReadOnlyList<Change<SimRecord>> Sims { get; init; } = [];
 
     [JsonConverter(typeof(LossyConverter<Command>))]
     public required IReadOnlyList<Command> Commands { get; init; }

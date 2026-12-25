@@ -13,6 +13,8 @@ public sealed partial class BubbleRowView : RowView
 {
     private const double OtherSide = 60;
 
+    private readonly List<Button> _offerButtons = [];
+    private ValueList<LineOffer> _offers = [];
     private ChatItem? _item;
 
     public BubbleRowView()
@@ -51,6 +53,14 @@ public sealed partial class BubbleRowView : RowView
         Body.Text = item.Body;
         ToolTipService.SetToolTip(Bubble, row.Date);
 
+        LineRow.HorizontalAlignment = side;
+        LineRow.Visibility = Look.ShownIf(row.Line is not null);
+        if (row.Line is { } line)
+        {
+            LineMark.Show(line.Color);
+            LineName.Text = line.Name;
+        }
+
         var isProblem = row.Problem == Problem.Attention;
         Status.HorizontalAlignment = side;
         Status.Visibility = Look.ShownIf(row.Caption is not null);
@@ -60,8 +70,29 @@ public sealed partial class BubbleRowView : RowView
         Caption.Style = (Style)Resources[isProblem ? "ProblemText" : "QuietText"];
         Caption.Text = row.Caption ?? "";
         Show(RetryButton, t["Try again"], row.CanRetry);
+        ShowOffers(row.Offers);
         Show(RemoveButton, t["Remove"], row.CanRemove);
         Show(CancelButton, t["Cancel"], row.CanCancel);
+    }
+
+    /// <summary>"Send with" another line, beside "Try again".</summary>
+    private void ShowOffers(ValueList<LineOffer> offers)
+    {
+        if (offers.Equals(_offers))
+        {
+            return; // The keyboard may be on one of them.
+        }
+
+        _offers = offers;
+        _offerButtons.ForEach(button => Status.Children.Remove(button));
+        _offerButtons.Clear();
+        foreach (var offer in offers)
+        {
+            var button = new Button { Content = offer.Text, Style = (Style)Resources["SmallLink"] };
+            button.Click += (_, _) => _ = App.Model.RetryAsync(_item!, offer.Line);
+            _offerButtons.Add(button);
+            Status.Children.Insert(Status.Children.IndexOf(RetryButton) + _offerButtons.Count, button);
+        }
     }
 
     private static void Show(Button button, string text, bool isShown)

@@ -19,6 +19,7 @@ public sealed class SettingsTests : IDisposable
         var preferences = Load();
         Assert.True(preferences is { ShowsCodes: true, CopiesCodes: false, ClearsClipboard: true, MarksRead: true, HidesFromSharing: true });
         Assert.True(preferences is { PlaysSound: true, PopupSeconds: 10 });
+        Assert.True(preferences is { NotifiesTexts: true, ShowsTextInNotifications: true, PlaysNotificationSound: true });
         Assert.Equal((PopupPosition.TopRight, AppTheme.System, AppLanguage.System), (preferences.Position, preferences.Theme, preferences.Language));
     }
 
@@ -29,8 +30,10 @@ public sealed class SettingsTests : IDisposable
         (first.CopiesCodes, first.HidesFromSharing, first.Position) = (true, false, PopupPosition.BottomRight);
         (first.Theme, first.Language, first.CustomServer) = (AppTheme.Dark, AppLanguage.Portuguese, "https://texts.example.com");
         (first.PlaysSound, first.PopupSeconds) = (false, 30);
+        (first.NotifiesTexts, first.ShowsTextInNotifications, first.PlaysNotificationSound) = (false, false, false);
         var second = Load();
         Assert.True(second is { PlaysSound: false, PopupSeconds: 30 });
+        Assert.True(second is { NotifiesTexts: false, ShowsTextInNotifications: false, PlaysNotificationSound: false });
         Assert.True(second is { CopiesCodes: true, HidesFromSharing: false, Position: PopupPosition.BottomRight, Theme: AppTheme.Dark });
         Assert.Equal("Ajustes", second.Strings["Settings"]);
         Assert.Equal("texts.example.com", second.Server.Host);

@@ -67,6 +67,8 @@ public sealed partial class Strings
 
     public string People(int count) => Format(count == 1 ? "{0} person" : "{0} people", count);
 
+    public string NewTexts(int count) => Format(count == 1 ? "{0} new text" : "{0} new texts", count);
+
     internal static bool Has(string english) => Portuguese.ContainsKey(english);
 
     internal void Use(AppLanguage language)

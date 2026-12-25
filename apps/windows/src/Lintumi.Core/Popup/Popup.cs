@@ -83,4 +83,10 @@ public static class PopupRule
     public static bool IsFresh(Message message, bool isKnown, bool isHistory, DateTimeOffset now) =>
         message is { Direction: Direction.Incoming, Read: false } && !isKnown && !isHistory
         && (now - UnixTime.FromMilliseconds(message.At)).Duration() <= Window;
+
+    /// <summary>It came while this PC was away: worth a count, not a pop-up.</summary>
+    /// <param name="historyEnd">When the first read of the account ended. What is older is history that the phone still sends.</param>
+    public static bool IsLate(Message message, bool isKnown, bool isHistory, DateTimeOffset now, DateTimeOffset historyEnd) =>
+        message is { Direction: Direction.Incoming, Read: false } && !isKnown && !isHistory
+        && UnixTime.FromMilliseconds(message.At) is var at && now - at > Window && at > historyEnd;
 }

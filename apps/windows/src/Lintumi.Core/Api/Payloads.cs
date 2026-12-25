@@ -20,7 +20,12 @@ public sealed record MessagePayload
 
     public required string Body { get; init; }
 
+    /// <summary>The slot it was in: see <see cref="SimId"/>.</summary>
     public int? Sim { get; init; }
+
+    /// <summary>The record of the line. Phones up to 0.3.0 leave it out.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SimId { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CommandId { get; init; }
@@ -36,8 +41,17 @@ public sealed record ContactPayload(string Address, string Name)
     public override string ToString() => nameof(ContactPayload);
 }
 
+/// <summary>A line of the phone. See <see cref="PhoneLine"/>.</summary>
+public sealed record SimPayload(int? Slot, string? Label, string? Carrier, string? Number, SimColor Color)
+{
+    public override string ToString() => nameof(SimPayload);
+}
+
 /// <summary>The contract wants <c>sim: null</c>, not a missing field.</summary>
-public sealed record SendPayload(ValueList<string> Addresses, string Body, int? Sim = null)
+/// <param name="SimId">The line to send with. It wins over <paramref name="Sim"/>, the slot it is in.</param>
+public sealed record SendPayload(
+    ValueList<string> Addresses, string Body, int? Sim = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SimId = null)
 {
     public override string ToString() => nameof(SendPayload);
 }

@@ -1,4 +1,5 @@
 using Lintumi.Core;
+using Lintumi.Desktop.Notifications;
 using Lintumi.Desktop.Popup;
 using Lintumi.Desktop.Settings;
 
@@ -63,6 +64,7 @@ public sealed record AppServices(
     IAccountStore Accounts,
     ISessionSource Sessions,
     IPopup Popup,
+    INotifications Notifications,
     IClipboard Clipboard,
     IDesktopShell Shell,
     Action<string, Exception> LogError,

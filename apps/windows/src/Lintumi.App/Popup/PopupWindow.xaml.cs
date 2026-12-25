@@ -77,7 +77,7 @@ public sealed partial class PopupWindow : Window, IPopup
             PopupContent.Link => Glyphs.Link,
             _ => Glyphs.Clock,
         };
-        Source.Text = content.Source;
+        Source.Text = content.Source.Replace(" · ", "\u00A0·\u00A0", StringComparison.Ordinal); // The name of a SIM stays in one piece.
         Source.Visibility = Look.ShownIf(!isWaiting);
         Code.Text = content is PopupContent.Code code ? CodeDetector.Display(code.Value) : "";
         Code.Visibility = Look.ShownIf(content is PopupContent.Code);

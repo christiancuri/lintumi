@@ -48,6 +48,7 @@ public sealed class RowBuilder(AppModel model)
         ArgumentNullException.ThrowIfNull(conversation);
         var rows = new List<RowContent>(conversation.Items.Count + 8);
         DateTime? day = null;
+        LineMark? line = null;
         foreach (var item in conversation.Items)
         {
             var date = model.Times.Local(item.Date).Date;
@@ -57,12 +58,16 @@ public sealed class RowBuilder(AppModel model)
                 rows.Add(new DayRow(string.Create(CultureInfo.InvariantCulture, $"day:{date:yyyyMMdd}"), model.Times.Day(item.Date)));
             }
 
-            rows.Add(Bubble(conversation, item));
+            // Said once, and again only when it changes. The card of a code says it for the last text.
+            var next = model.Inbox.MarkOf(item);
+            var hasCard = item.Code is not null && ReferenceEquals(item, conversation.Last);
+            rows.Add(Bubble(conversation, item, next == line || hasCard ? null : next));
+            line = next ?? line;
         }
 
         if (conversation.Last is { Code: { } code } last)
         {
-            rows.Add(new CodeCardRow("code:" + last.Id, last, CodeDetector.Display(code), model.CopiedId == last.Id));
+            rows.Add(new CodeCardRow("code:" + last.Id, last, CodeDetector.Display(code), model.CopiedId == last.Id, model.Inbox.MarkOf(last)));
         }
 
         return rows;
@@ -98,11 +103,14 @@ public sealed class RowBuilder(AppModel model)
         var preview = item is null ? "" : Preview(item);
         var problem = hit.Item is null && conversation.Last?.Delivery is { } delivery ? ProblemOf(delivery) : Problem.None;
         var isUnread = conversation.Unread > 0;
+        var line = (hit.Item ?? conversation.LastWithSim) is { } text ? model.Inbox.MarkOf(text) : null;
         return new ConversationRow(
             conversation.Id, Avatar.For(conversation), conversation.Title, date, preview,
             hit.Item is null && conversation.LastCode is { } code ? CodeDetector.Display(code) : null,
             problem, isUnread, conversation.IsDeleting,
-            string.Join(", ", new[] { conversation.Title, isUnread ? T["Unread"] : "", preview, date }.Where(part => part.Length > 0)));
+            string.Join(", ", new[] { conversation.Title, isUnread ? T["Unread"] : "", preview, date, line is null ? "" : T.Format("SIM: {0}", line.Name) }
+                .Where(part => part.Length > 0)),
+            line);
     }
 
     private static Problem ProblemOf(Delivery delivery) =>
@@ -140,8 +148,9 @@ public sealed class RowBuilder(AppModel model)
     private CodeRow Code(ChatItem item)
     {
         var sender = TitleOf(item);
+        var source = model.Inbox.MarkOf(item) is { } line ? T.Format("{0}, to {1}", sender, line.Name) : sender;
         return new CodeRow(
-            item.Id, item.ConversationId, $"{sender}, {model.Times.Brief(item.Date)}", CodeDetector.Display(item.Code ?? ""),
+            item.Id, item.ConversationId, $"{source}, {model.Times.Brief(item.Date)}", CodeDetector.Display(item.Code ?? ""),
             model.CopiedId == item.Id, T.Format("Copy the code from {0}", sender));
     }
 
@@ -151,7 +160,7 @@ public sealed class RowBuilder(AppModel model)
 
     private string TitleOf(ChatItem item) => model.Inbox.Conversation(item.ConversationId)?.Title ?? "";
 
-    private BubbleRow Bubble(Conversation conversation, ChatItem item)
+    private BubbleRow Bubble(Conversation conversation, ChatItem item, LineMark? line)
     {
         var state = item.Delivery?.State;
         var needsAttention = item.Delivery?.NeedsAttention == true;
@@ -160,16 +169,21 @@ public sealed class RowBuilder(AppModel model)
             ? model.Inbox.NameOf(from) ?? Addresses.Format(from)
             : null;
         var caption = Caption(item, isLast: ReferenceEquals(item, conversation.Last));
+        var canRetry = needsAttention && item.Attachments.Count == 0;
+        var offers = canRetry && state == DeliveryState.Failed ? model.Inbox.OtherLines(item) : [];
+        line = state == DeliveryState.Failed ? null : line; // The caption has it.
         var date = model.Times.Full(item.Date);
         var text = item.Body.Length > 0 ? item.Body : string.Join(", ", item.Attachments.Select(KindOf));
         return new BubbleRow(
             item.Id, item, sender, caption, needsAttention ? Problem.Attention : isWaiting ? Problem.Waiting : Problem.None,
-            CanRetry: needsAttention && item.Attachments.Count == 0,
+            canRetry,
             CanRemove: needsAttention && item.CommandId is not null,
             CanCancel: state is DeliveryState.WaitingServer or DeliveryState.WaitingPhone,
             date,
-            string.Join(", ", new[] { item.IsIncoming ? sender ?? conversation.Title : "", item.IsIncoming ? text : T.Format("You: {0}", text), date, caption ?? "" }
-                .Where(part => part.Length > 0)));
+            string.Join(", ", new[] { item.IsIncoming ? sender ?? conversation.Title : "", item.IsIncoming ? text : T.Format("You: {0}", text), date, line is null ? "" : T.Format("SIM: {0}", line.Name), caption ?? "" }
+                .Where(part => part.Length > 0)),
+            line,
+            offers.Select(other => new LineOffer(other, T.Format("Send with {0}", model.Inbox.NameOf(other)))).ToValueList());
     }
 
     private string? Caption(ChatItem item, bool isLast)
@@ -186,10 +200,19 @@ public sealed class RowBuilder(AppModel model)
             DeliveryState.Sending => T["Sending"],
             DeliveryState.Sent when isLast => T["Sent"],
             DeliveryState.Delivered when isLast => T["Delivered"],
-            DeliveryState.Failed => T["Not sent"],
+            DeliveryState.Failed => Failure(item),
             DeliveryState.Expired => T["Not sent: your phone was away for too long"],
             DeliveryState.Uncertain => T["May not have been sent. Check your phone"],
             _ => null,
         };
+    }
+
+    private string Failure(ChatItem item)
+    {
+        var line = model.Inbox.MarkOf(item);
+        return item.Delivery?.Code == "sim_missing"
+            ? line is null ? T["That SIM is no longer in the phone"] : T.Format("{0} is no longer in the phone", line.Name)
+            : line is null ? T["Not sent"]
+            : T.Format("{0} could not send this text", line.Name);
     }
 }

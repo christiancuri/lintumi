@@ -19,10 +19,12 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="Title" Style="{StaticResource SemiboldText}" />
-        <TextBlock x:Name="Date" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource TinyText}" />
-        <TextBlock x:Name="Preview" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource SmallText}" />
+        <controls:SimMark x:Name="LineMark" Grid.Column="1" VerticalAlignment="Center" />
+        <TextBlock x:Name="Date" Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource TinyText}" />
+        <TextBlock x:Name="Preview" Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource SmallText}" />
       </Grid>
     </Grid>
   </Button>

@@ -12,6 +12,8 @@ public sealed record EnvelopeKind
 
     public static EnvelopeKind Contact { get; } = new("contact");
 
+    public static EnvelopeKind Sim { get; } = new("sim");
+
     public static EnvelopeKind Attachment { get; } = new("attachment");
 
     internal string Text { get; }

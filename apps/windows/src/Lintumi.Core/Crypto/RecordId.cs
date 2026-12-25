@@ -17,6 +17,8 @@ public static class RecordId
 
     public static string ContactText(string address) => "contact|" + address;
 
+    public static string SimText(string installId, string subscriptionId) => $"sim|{installId}|{subscriptionId}";
+
     private static int CompareUtf8(string a, string b) => Encoding.UTF8.GetBytes(a).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(b));
 }
 

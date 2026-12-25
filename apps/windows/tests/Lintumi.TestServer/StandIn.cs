@@ -302,6 +302,13 @@ internal sealed partial class StandIn
         return Put(access.Account, access.Account.Contacts, body.Contacts.Select(contact => (contact.Id, contact with { Seq = 0 })), body.Deleted);
     }
 
+    public object PutSims(AccessState access, SimsBody body)
+    {
+        Check(body.Sims.Count <= 50 && body.Deleted.Count <= 50 && body.Deleted.All(IsId));
+        Check(body.Sims.All(sim => IsId(sim.Id) && IsEnvelope(sim.Payload, LargestContact)));
+        return Put(access.Account, access.Account.Sims, body.Sims.Select(sim => (sim.Id, sim with { Seq = 0 })), body.Deleted);
+    }
+
     public object Changes(AccessState access, long since, int limit)
     {
         Check(since >= 0 && limit is >= 1 and <= 500);
@@ -310,6 +317,7 @@ internal sealed partial class StandIn
             var account = access.Account;
             var all = account.Messages.Select(pair => (pair.Value.Seq, List: "messages", Record: Record(pair.Key, pair.Value, message => message with { Seq = pair.Value.Seq })))
                 .Concat(account.Contacts.Select(pair => (pair.Value.Seq, List: "contacts", Record: Record(pair.Key, pair.Value, contact => contact with { Seq = pair.Value.Seq }))))
+                .Concat(account.Sims.Select(pair => (pair.Value.Seq, List: "sims", Record: Record(pair.Key, pair.Value, sim => sim with { Seq = pair.Value.Seq }))))
                 .Concat(account.Commands.Select(command => (command.Seq, List: "commands", Record: (object)command)))
                 .Where(change => change.Seq > since).OrderBy(change => change.Seq).ToList();
             var page = all.Take(limit).ToList();
@@ -319,6 +327,7 @@ internal sealed partial class StandIn
             {
                 messages = Of("messages"),
                 contacts = Of("contacts"),
+                sims = Of("sims"),
                 commands = Of("commands"),
                 seq = hasMore ? page[^1].Seq : account.Seq,
                 hasMore,

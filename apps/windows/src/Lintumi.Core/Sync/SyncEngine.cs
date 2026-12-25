@@ -25,6 +25,7 @@ public sealed partial class SyncEngine : IMessaging, IAsyncDisposable
     // Decrypted, in memory only.
     private readonly Dictionary<string, PlainMessage> _messages = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Person> _people = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PhoneLine> _lines = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PlainCommand> _commands = new(StringComparer.Ordinal);
     private Dictionary<string, RecordStore.LocalState> _states = new(StringComparer.Ordinal);
     private HashSet<string> _tombstones = new(StringComparer.Ordinal);
@@ -190,6 +191,7 @@ public sealed partial class SyncEngine : IMessaging, IAsyncDisposable
         _connection?.Cancel();
         _messages.Clear();
         _people.Clear();
+        _lines.Clear();
         _commands.Clear();
         _inbox = new();
         try
@@ -258,7 +260,8 @@ public sealed partial class SyncEngine : IMessaging, IAsyncDisposable
             _states.Where(pair => pair.Value.ArchivedAt is not null)
                 .ToDictionary(pair => pair.Key, pair => pair.Value.ArchivedAt!.Value, StringComparer.Ordinal),
             _tombstones,
-            _time.GetUtcNow());
+            _time.GetUtcNow(),
+            _lines.Values);
         Emit(new SyncEvent.InboxChanged(_inbox));
     }
 

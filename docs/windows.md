@@ -11,7 +11,9 @@ In: linking with the QR code, conversations, search, codes, contacts, new text, 
 delete, unlink, the code pop-up, a tray icon with a panel, settings, start with Windows, both languages, light and
 dark, installer, automatic updates.
 
-Out, as on the Mac: sending pictures, notifications for texts without a code. Also out: ARM64, Microsoft Store.
+Added after 0.3.0, as on the Mac: the SIMs by name, and notifications of Windows for the texts without a card.
+
+Out, as on the Mac: sending pictures. Also out: ARM64, Microsoft Store.
 
 ## Shape
 
@@ -34,6 +36,7 @@ apps/windows/
 | Closing the window | The app stays in the tray. "Quit" is in the tray menu                                                                              |
 | Tray               | Left click: the panel of the Mac. Right click: Open, New text, Check for updates, Settings, Quit                                   |
 | Pop-up             | Top right, never takes the focus; the copied code leaves the clipboard after 90 s and stays out of the clipboard history and cloud |
+| Notifications      | Windows App SDK, for texts without a code or link card. The app registers itself at each start, and the uninstaller undoes it      |
 | Updates            | Velopack feed on our own server, `https://lintumi.com/releases/windows/`: first check after 30 s, then every hour                  |
 | Signing            | Azure Artifact Signing, from the owner's Mac. No credential on Windows or GitHub                                                   |
 | Device kind        | `windows`, new in the contract                                                                                                     |

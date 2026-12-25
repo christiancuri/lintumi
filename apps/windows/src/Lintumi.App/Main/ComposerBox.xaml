@@ -34,6 +34,12 @@
           TextChanged="OnTextChanged"
           TextWrapping="Wrap" />
       <Button x:Name="SimButton" Grid.Column="1" Height="38" Margin="0,0,0,6" Padding="14,0" VerticalAlignment="Bottom" Click="OnSim" CornerRadius="12" Style="{StaticResource MistButton}" />
+      <Button x:Name="LineButton" Grid.Column="1" Height="38" Margin="0,0,0,6" Padding="12,0" VerticalAlignment="Bottom" Click="OnLine" CornerRadius="12" Style="{StaticResource MistButton}">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <controls:SimMark x:Name="LineMark" VerticalAlignment="Center" />
+          <TextBlock x:Name="LineName" MaxWidth="180" Style="{StaticResource PlainText}" />
+        </StackPanel>
+      </Button>
     </Grid>
     <Button x:Name="SendButton" Grid.Column="1" Width="52" Height="52" Padding="0" VerticalAlignment="Bottom" Click="OnSend" CornerRadius="18" Style="{StaticResource TealButton}">
       <TextBlock FontSize="24" Style="{StaticResource IconText}" Text="&#xE00D;" />

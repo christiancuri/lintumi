@@ -21,7 +21,8 @@ public sealed partial class SettingsWindow : Window
         var presenter = (OverlappedPresenter)AppWindow.Presenter;
         (presenter.IsResizable, presenter.IsMaximizable) = (false, false);
         _frame.Place(null, 932, 720);
-        (GeneralItem.Tag, CodesItem.Tag, PhoneItem.Tag, AboutItem.Tag) = (SettingsPane.General, SettingsPane.Codes, SettingsPane.Phone, SettingsPane.About);
+        (GeneralItem.Tag, CodesItem.Tag, NotificationsItem.Tag) = (SettingsPane.General, SettingsPane.Codes, SettingsPane.Notifications);
+        (PhoneItem.Tag, AboutItem.Tag) = (SettingsPane.Phone, SettingsPane.About);
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         var close = new KeyboardAccelerator { Key = VirtualKey.W, Modifiers = VirtualKeyModifiers.Control };
         close.Invoked += (_, e) =>
@@ -30,6 +31,8 @@ public sealed partial class SettingsWindow : Window
             Close();
         };
         Root.KeyboardAccelerators.Add(close);
+        // The user may come back from the settings of Windows.
+        Activated += (_, _) => (Host.Content as NotificationsPane)?.Show();
         Follow.While(Root, App.Model, change =>
         {
             if (change is null)
@@ -63,12 +66,13 @@ public sealed partial class SettingsWindow : Window
             {
                 SettingsPane.General => new GeneralPane(),
                 SettingsPane.Codes => new CodesPane(),
+                SettingsPane.Notifications => new NotificationsPane(),
                 SettingsPane.Phone => new PhonePane(),
                 _ => new AboutPane(),
             };
         }
 
-        foreach (var item in new[] { GeneralItem, CodesItem, PhoneItem, AboutItem })
+        foreach (var item in new[] { GeneralItem, CodesItem, NotificationsItem, PhoneItem, AboutItem })
         {
             item.IsChecked = (SettingsPane)item.Tag == pane;
         }
@@ -83,12 +87,14 @@ public sealed partial class SettingsWindow : Window
         AutomationProperties.SetName(Panes, t["Settings"]);
         Name(GeneralItem, GeneralText, t["General"]);
         Name(CodesItem, CodesText, t["Codes"]);
+        Name(NotificationsItem, NotificationsText, t["Notifications"]);
         Name(PhoneItem, PhoneText, t["Phone"]);
         Name(AboutItem, AboutText, t["About"]);
         PaneTitle.Text = (_pane switch
         {
             SettingsPane.General => GeneralText,
             SettingsPane.Codes => CodesText,
+            SettingsPane.Notifications => NotificationsText,
             SettingsPane.Phone => PhoneText,
             _ => AboutText,
         }).Text;

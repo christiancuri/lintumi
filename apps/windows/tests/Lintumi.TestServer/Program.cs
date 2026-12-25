@@ -35,6 +35,7 @@ public static class Program
             phone.Pace = TimeSpan.FromMilliseconds(400);
             if (!args.Contains("--empty"))
             {
+                await phone.PutLinesAsync(SampleData.Lines);
                 await phone.AddAsync(SampleData.Conversations(args.Contains("--pt")));
             }
 

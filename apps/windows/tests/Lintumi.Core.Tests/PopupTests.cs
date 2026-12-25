@@ -34,6 +34,35 @@ public sealed class PopupTests
     }
 
     [Fact]
+    public void Late_texts_are_new_ones_that_nobody_saw()
+    {
+        static bool Late(double age, bool read = false, Direction direction = Direction.Incoming, bool known = false, bool history = false) =>
+            PopupRule.IsLate(
+                new Message
+                {
+                    Id = "m",
+                    ConversationId = "c",
+                    Direction = direction,
+                    At = Now.AddSeconds(-age).ToUnixTimeMilliseconds(),
+                    Read = read,
+                    Status = MessageStatus.Received,
+                    Payload = "",
+                    Seq = 1,
+                },
+                known,
+                history,
+                Now,
+                historyEnd: Now.AddHours(-1));
+        Assert.True(Late(121));
+        Assert.False(Late(60), "it gets a pop-up");
+        Assert.False(Late(3601), "from before the PC was linked");
+        Assert.False(Late(600, read: true));
+        Assert.False(Late(600, direction: Direction.Outgoing));
+        Assert.False(Late(600, known: true));
+        Assert.False(Late(600, history: true));
+    }
+
+    [Fact]
     public void The_pointer_stops_the_clock()
     {
         var clock = new PopupClock(Now, TimeSpan.FromSeconds(9));

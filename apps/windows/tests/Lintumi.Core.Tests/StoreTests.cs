@@ -40,7 +40,7 @@ public sealed class StoreTests : IDisposable
         using (var store = new RecordStore(_directory, "device"))
         {
             store.Seq = 7;
-            store.SetHasHistory();
+            store.SetHasHistory(123);
             store.DeleteMessage("a");
             store.Put(new RecordStore.LocalState(5, 6), "c");
         }
@@ -48,7 +48,7 @@ public sealed class StoreTests : IDisposable
         using (var store = new RecordStore(_directory, "device"))
         {
             Assert.Equal(7, store.Seq);
-            Assert.True(store.HasHistory);
+            Assert.Equal((true, 123), (store.HasHistory, store.HistoryEnd));
             Assert.Equal(["a"], store.Tombstones());
             Assert.Equal(new RecordStore.LocalState(5, 6), store.LocalStates()["c"]);
         }

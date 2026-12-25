@@ -26,6 +26,8 @@ internal sealed record MessagesBody(IReadOnlyList<Message> Messages, IReadOnlyLi
 
 internal sealed record ContactsBody(IReadOnlyList<Contact> Contacts, IReadOnlyList<string> Deleted);
 
+internal sealed record SimsBody(IReadOnlyList<SimRecord> Sims, IReadOnlyList<string> Deleted);
+
 internal sealed record CommandBody(string Id, CommandType Type, string Payload, long ExpiresAt);
 
 internal sealed record StateBody(CommandState State, string? ErrorCode = null, string? MessageId = null);

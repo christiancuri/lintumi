@@ -1,6 +1,8 @@
+using Lintumi.App.Controls;
 using Lintumi.Core;
 using Lintumi.Desktop;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -57,6 +59,30 @@ internal static class Menus
             }
 
             Add(menu, t["Delete text…"], () => model.Confirmation = new Confirmation.DeleteMessage(item.Id), !item.IsDeleting);
+        }
+
+        return menu;
+    }
+
+    /// <summary>The lines in the phone that a text can go out with.</summary>
+    /// <param name="conversation">Null for a new text.</param>
+    public static MenuFlyout Lines(AppModel model, Conversation? conversation)
+    {
+        var menu = new MenuFlyout();
+        var chosen = model.Line(conversation);
+        foreach (var line in model.LineChoices)
+        {
+            var (name, number) = (model.Inbox.NameOf(line), Addresses.Format(line.Number ?? ""));
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = name,
+                Icon = new SimMark(line.Color),
+                IsChecked = line.Id == chosen?.Id,
+                KeyboardAcceleratorTextOverride = number, // The quiet column at the right.
+            };
+            AutomationProperties.SetName(item, number.Length == 0 ? name : $"{name}, {number}");
+            item.Click += (_, _) => model.Choose(line, conversation);
+            menu.Items.Add(item);
         }
 
         return menu;

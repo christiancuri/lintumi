@@ -129,6 +129,7 @@ public sealed class LiveTests
     {
         using var transport = new HttpTransport();
         using var phone = await PretendPhone.RegisterAsync(server, transport);
+        await phone.PutLinesAsync(SampleData.Lines);
         await phone.AddAsync(SampleData.Conversations(portuguese: false));
         var (accounts, account) = await LinkAsync(server, transport, phone);
         await using var engine = new SyncEngine(account, new ApiClient(server, transport, accounts, account), directory: null);
@@ -141,8 +142,21 @@ public sealed class LiveTests
         Assert.Equal(2, engine.Inbox.Unread);
         var marina = engine.Inbox.Conversations.Single(conversation => conversation.Title == "Marina Sales");
 
+        Assert.Equal(["Claro · 1234", "Work · 0162"], engine.Inbox.LinesInPhone.Select(engine.Inbox.NameOf));
+        Assert.Equal("Claro · 1234", engine.Inbox.MarkOf(marina.Last!)?.Name);
+
         phone.GoOnline();
         Assert.True((await NextAsync<SyncEvent.PhoneChanged>(events)).Phone.Online);
+
+        // The second SIM is taken out, and this PC did not hear of it yet.
+        var work = engine.Inbox.LinesInPhone.Last();
+        await phone.PutLinesAsync(SampleData.Lines[0], SampleData.Lines[1] with { Slot = null });
+        var late = await engine.SendAsync([SampleData.Marina], "On my way", work.Slot, work.Id);
+        await ItemAsync(events, item => item.Id == late && item.Delivery == Delivery.Failed("sim_missing"));
+        Assert.Equal((late, work.Id), (phone.Done[^1].Id, phone.Done[^1].SimId));
+        await engine.DismissAsync(late);
+        Assert.Single(engine.Inbox.LinesInPhone);
+        await phone.PutLinesAsync(SampleData.Lines);
 
         var photo = SampleData.Photo();
         await phone.ReceiveAsync(SampleData.Marina, "Look at this", 2, photo);
@@ -161,7 +175,7 @@ public sealed class LiveTests
             await Task.Delay(20);
         }
 
-        Assert.Equal([CommandType.Send, CommandType.Send, CommandType.MarkRead, CommandType.Delete], phone.Done.Select(done => done.Type));
+        Assert.Equal([CommandType.Send, CommandType.Send, CommandType.Send, CommandType.MarkRead, CommandType.Delete], phone.Done.Select(done => done.Type));
         Assert.Equal((SampleData.Marina, "On my way", 2), (phone.Done[0].Addresses![0], phone.Done[0].Body, phone.Done[0].Sim));
         Assert.Equal(marina.Id, phone.Done[3].ConversationId);
 

@@ -87,7 +87,7 @@ public sealed partial class ThreadPane : UserControl
             {
                 BubbleRow bubble => bubble.Label,
                 DayRow day => day.Text,
-                CodeCardRow card => card.Code,
+                CodeCardRow card => card.Line is null ? card.Code : $"{card.Code}, {_model.T.Format("SIM: {0}", card.Line.Name)}",
                 _ => "",
             });
         }

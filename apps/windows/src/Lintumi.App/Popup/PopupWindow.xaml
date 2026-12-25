@@ -27,7 +27,7 @@
       <TextBlock x:Name="KindIcon" HorizontalAlignment="Center" FontSize="19" Foreground="{ThemeResource MutedBrush}" Style="{StaticResource IconText}" />
     </Grid>
     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-      <TextBlock x:Name="Source" Style="{StaticResource TinyText}" />
+      <TextBlock x:Name="Source" MaxLines="2" TextWrapping="Wrap" Style="{StaticResource TinyText}" />
       <TextBlock x:Name="Code" FontSize="22" Style="{StaticResource CodeText}" TextTrimming="None" />
       <TextBlock x:Name="Heading" FontSize="16" Style="{StaticResource SemiboldText}" />
       <TextBlock x:Name="Detail" Style="{StaticResource SmallText}" TextWrapping="Wrap" />

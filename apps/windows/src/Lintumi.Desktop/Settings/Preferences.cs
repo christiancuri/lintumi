@@ -30,6 +30,9 @@ public sealed class Preferences : ObservableObject
     private bool _hidesFromSharing;
     private bool _checksForUpdates;
     private bool _playsSound;
+    private bool _notifiesTexts;
+    private bool _showsTextInNotifications;
+    private bool _playsNotificationSound;
     private int _popupSeconds;
     private PopupPosition _position;
     private AppLanguage _language;
@@ -51,6 +54,9 @@ public sealed class Preferences : ObservableObject
         _hidesFromSharing = file.GetFlag("hidesFromSharing") ?? true;
         _checksForUpdates = file.GetFlag("checksForUpdates") ?? true;
         _playsSound = file.GetFlag("playsSound") ?? true;
+        _notifiesTexts = file.GetFlag("notifiesTexts") ?? true;
+        _showsTextInNotifications = file.GetFlag("showsTextInNotifications") ?? true;
+        _playsNotificationSound = file.GetFlag("playsNotificationSound") ?? true;
         _popupSeconds = file.GetNumber("popupSeconds") is { } seconds && PopupClock.Choices.Contains(seconds)
             ? seconds
             : (int)PopupClock.Duration.TotalSeconds;
@@ -76,6 +82,18 @@ public sealed class Preferences : ObservableObject
     public bool ChecksForUpdates { get => _checksForUpdates; set => Keep(ref _checksForUpdates, value, "checksForUpdates"); }
 
     public bool PlaysSound { get => _playsSound; set => Keep(ref _playsSound, value, "playsSound"); }
+
+    /// <summary>Notifications of Windows for the texts without a card.</summary>
+    public bool NotifiesTexts { get => _notifiesTexts; set => Keep(ref _notifiesTexts, value, "notifiesTexts"); }
+
+    /// <summary>Off, they do not say who wrote either.</summary>
+    public bool ShowsTextInNotifications
+    {
+        get => _showsTextInNotifications;
+        set => Keep(ref _showsTextInNotifications, value, "showsTextInNotifications");
+    }
+
+    public bool PlaysNotificationSound { get => _playsNotificationSound; set => Keep(ref _playsNotificationSound, value, "playsNotificationSound"); }
 
     /// <summary>How long a card stays.</summary>
     public int PopupSeconds

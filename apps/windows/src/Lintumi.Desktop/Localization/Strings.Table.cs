@@ -156,7 +156,30 @@ public sealed partial class Strings
         ["Your phone is offline. The text to {0} goes out when it is back."] = "Seu celular está offline. A mensagem para {0} sai quando ele voltar.",
         ["Your phone unlinked this PC. Its texts are no longer here."] = "Seu celular desconectou este PC. As mensagens não estão mais aqui.",
 
+        // The lines of the phone.
+        ["{0}, to {1}"] = "{0}, para o {1}",
+        ["Sends from {0}. Click to change"] = "Envia pelo {0}. Clique para trocar",
+        ["Send with {0}"] = "Enviar pelo {0}",
+        ["{0} could not send this text"] = "{0} não conseguiu enviar esta mensagem",
+        ["{0} is no longer in the phone"] = "O chip {0} não está mais no celular",
+        ["That SIM is no longer in the phone"] = "Esse chip não está mais no celular",
+        ["SIM: {0}"] = "Chip: {0}",
+
+        // Notifications.
+        ["{0} new text"] = "{0} nova mensagem",
+        ["{0} new texts"] = "{0} novas mensagens",
+        ["Reply"] = "Responder",
+        ["Notifications"] = "Notificações",
+        ["Notify about new texts"] = "Avisar sobre novas mensagens",
+        ["Show the text in the notification"] = "Mostrar a mensagem na notificação",
+        ["When off, it only says “New text”"] = "Desligado, diz só “Nova mensagem”",
+        ["Codes and links have their own card"] = "Códigos e links têm um cartão próprio",
+        ["Attachment"] = "Anexo",
+        ["Play a sound"] = "Tocar um som",
+
         // Only on Windows.
+        ["Windows is not letting lintumi notify you"] = "O Windows não deixa o lintumi avisar você",
+        ["Open Windows settings"] = "Abrir Configurações do Windows",
         ["Start with Windows"] = "Abrir ao iniciar o Windows",
         ["Turned off by Windows. Allow lintumi in Settings, under Startup apps"] = "Desativado pelo Windows. Permita o lintumi em Configurações, em Aplicativos de inicialização",
         ["On the screen you are using, above the taskbar"] = "Na tela que você está usando, acima da barra de tarefas",

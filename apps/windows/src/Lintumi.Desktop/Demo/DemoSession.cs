@@ -12,6 +12,7 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
     private readonly Dictionary<string, long> _readUpTo = [];
     private readonly Dictionary<string, long> _archivedAt = [];
     private List<Person> _people = [];
+    private List<PhoneLine> _lines = [];
 
     public IAsyncEnumerable<SyncEvent> Events => _events.Reader.ReadAllAsync();
 
@@ -37,7 +38,23 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
 
     public void RefuseKey() => Emit(new SyncEvent.KeyRefused(true));
 
-    public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim)
+    /// <summary>A text comes in now.</summary>
+    public void Receive(string conversation, string english, string portuguese)
+    {
+        var last = _messages.Last(plain => plain.Message.ConversationId == conversation && plain.Message.Direction == Direction.Incoming);
+        var id = Guid.NewGuid().ToString();
+        _messages.Add(new PlainMessage(
+            last.Message with { Id = id, At = Math.Max(Now, _messages.Max(plain => plain.Message.At) + 1000), Read = false, Seq = _messages.Count },
+            last.Payload with { Body = Say(english, portuguese) }));
+        _readUpTo.Remove(conversation);
+        var inbox = Publish();
+        var found = inbox.Conversation(conversation)!;
+        Emit(new SyncEvent.Arrived(found.Items.First(item => item.Id == id), found.Title));
+    }
+
+    public void Miss() => Emit(new SyncEvent.Missed(_messages.Where(plain => !plain.Message.Read).Select(plain => plain.Message.Id).ToValueList()));
+
+    public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string? simId)
     {
         var id = Guid.NewGuid().ToString();
         // The invented day may be later than the clock.
@@ -54,7 +71,7 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
                 DeviceId = "",
                 Seq = 0,
             },
-            Send: new SendPayload(addresses.ToValueList(), body, sim)));
+            Send: new SendPayload(addresses.ToValueList(), body, sim, simId)));
         Publish();
         if (isOnline)
         {
@@ -82,8 +99,13 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
 
     private void Emit(SyncEvent change) => _events.Writer.TryWrite(change);
 
-    private void Publish() =>
-        Emit(new SyncEvent.InboxChanged(Inbox.Build(_messages, _people, _commands, readUpTo: _readUpTo, archivedAt: _archivedAt, now: time.GetUtcNow())));
+    private Inbox Publish()
+    {
+        var inbox = Inbox.Build(
+            _messages, _people, _commands, readUpTo: _readUpTo, archivedAt: _archivedAt, now: time.GetUtcNow(), lines: _lines);
+        Emit(new SyncEvent.InboxChanged(inbox));
+        return inbox;
+    }
 
     private Task Change(Action change)
     {
@@ -138,12 +160,19 @@ public sealed class DemoSession(bool isPortuguese, bool isOnline, bool fails, Ti
                     Payload = "",
                     Seq = index,
                 },
-                new MessagePayload { Addresses = [address], From = isIncoming ? address : null, Body = body, Sim = sim }));
+                new MessagePayload { Addresses = [address], From = isIncoming ? address : null, Body = body, Sim = sim, SimId = LineId(sim) }));
         }
     }
 
+    internal static string LineId(int slot) => FormattableString.Invariant($"line-{slot}");
+
     private void Fill()
     {
+        _lines =
+        [
+            new(LineId(1), 1, null, "Claro", "+551155551234", SimColor.Blue),
+            new(LineId(2), 2, Say("Work", "Trabalho"), "Vivo", "+551155550162", SimColor.Violet),
+        ];
         _people =
         [
             new("Marina Sales", "+551155500118"), new(Say("Dad", "Pai"), "+551155500103"), new("Tomás Rey", "+552155500177"),

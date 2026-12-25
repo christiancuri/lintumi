@@ -23,7 +23,7 @@ internal sealed record Vectors(
 
     internal sealed record IdCase(
         string Kind, string Text, string Id, IReadOnlyList<string>? Addresses = null, string? InstallId = null, string? Provider = null,
-        string? RowId = null, string? Address = null);
+        string? RowId = null, string? Address = null, string? SubscriptionId = null);
 
     /// <summary>A pairing, or a rotation when it has a <paramref name="DeviceId"/>.</summary>
     internal sealed record WrapCase(

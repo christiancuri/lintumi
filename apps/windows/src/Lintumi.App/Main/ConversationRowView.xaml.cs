@@ -14,6 +14,7 @@ public sealed partial class ConversationRowView : RowView
         Circle.Show(row.Avatar);
         Title.Style = Look.Style(row.IsUnread ? "SemiboldText" : "MediumText");
         Title.Text = row.Title;
+        LineMark.Show(row.Line);
         Date.Text = UnreadDate.Text = row.Date;
         Date.Visibility = Look.ShownIf(!row.IsUnread);
         UnreadDate.Visibility = Look.ShownIf(row.IsUnread);

@@ -31,6 +31,7 @@ public partial class App : Application
     private IUpdateService? _updateService;
     private DesktopShell? _shell;
     private SystemMessages? _events;
+    private SystemNotifications? _notifications;
     private TrayIcon? _tray;
     private PanelWindow? _panel;
     private InstanceLock? _lock;
@@ -89,11 +90,13 @@ public partial class App : Application
     {
         _events = new SystemMessages();
         _shell = new DesktopShell(_settings);
+        _notifications = new SystemNotifications(_preferences.Strings);
 #if DEBUG
         if (_options.IsDemo)
         {
             var demo = new Demo.DemoLauncher(_options, _preferences);
-            Start(demo.Services(_shell, new PopupWindow(_preferences), new SystemClipboard(_events.Handle)), new Desktop.Demo.DemoUpdates());
+            Start(demo.Services(_shell, new PopupWindow(_preferences), _notifications, new SystemClipboard(_events.Handle)), new Desktop.Demo.DemoUpdates());
+            _notifications.Start();
             _ = demo.ShowAsync(Model, () => _panel!.Present(_tray!.Place)).ContinueWith(
                 task => Program.ReportCrash(task.Exception), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             return;
@@ -114,11 +117,14 @@ public partial class App : Application
             accounts,
             new SyncSessions(accounts, Path.Combine(Program.Paths.DataRoot, "records"), Program.Log.Write),
             new PopupWindow(_preferences),
+            _notifications,
             new SystemClipboard(_events.Handle),
             _shell,
             Program.Log.Error,
             TimeProvider.System);
         Start(services, new UpdateService(() => Task.FromResult(true), Quit, _options.UpdateFeed ?? UpdateFeed.DefaultUrl, Program.Log.Write));
+        // First: the account asks at once what is still in the notification center.
+        _notifications.Start();
         Model.Start();
         _updateService!.Start();
         if (!_options.IsBackground)
@@ -139,6 +145,7 @@ public partial class App : Application
                 Pictures.Clear(); // They belong to an account.
             }
         };
+        _notifications!.Invoked += (action, words) => _queue.TryEnqueue(() => _ = _model.ActAsync(action, words));
         _ = new ConfirmationDialog(_model, _shell!);
         _panel = new PanelWindow();
         _tray = new TrayIcon(_events!);
@@ -169,6 +176,7 @@ public partial class App : Application
         {
             LetGo(_shell!.SavePlacement);
             LetGo(_tray!.Dispose);
+            LetGo(_notifications!.Stop);
             await _model!.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
         }
         catch (Exception error)

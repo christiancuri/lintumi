@@ -235,6 +235,7 @@ internal sealed class Host : IAsyncDisposable
             await NothingAsync(context);
         });
         Phone("PUT", "sync/messages", async (context, access) => await AnswerAsync(context, Api.PutMessages(access, await ReadAsync<MessagesBody>(context))));
+        Phone("PUT", "sync/sims", async (context, access) => await AnswerAsync(context, Api.PutSims(access, await ReadAsync<SimsBody>(context))));
         Phone("PUT", "sync/contacts", async (context, access) => await AnswerAsync(context, Api.PutContacts(access, await ReadAsync<ContactsBody>(context))));
         Phone("GET", "commands/pending", (context, access) => AnswerAsync(context, Api.Pending(access)));
         Phone("POST", "commands/{id}/state", async (context, access) =>

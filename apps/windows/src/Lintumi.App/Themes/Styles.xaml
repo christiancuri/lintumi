@@ -56,6 +56,23 @@
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
 
+  <!-- The mark of a line of the phone. -->
+  <Style x:Key="BlueSim" TargetType="PathIcon">
+    <Setter Property="Foreground" Value="{ThemeResource SimBlueBrush}" />
+  </Style>
+  <Style x:Key="VioletSim" TargetType="PathIcon">
+    <Setter Property="Foreground" Value="{ThemeResource SimVioletBrush}" />
+  </Style>
+  <Style x:Key="PinkSim" TargetType="PathIcon">
+    <Setter Property="Foreground" Value="{ThemeResource SimPinkBrush}" />
+  </Style>
+  <Style x:Key="GreenSim" TargetType="PathIcon">
+    <Setter Property="Foreground" Value="{ThemeResource SimGreenBrush}" />
+  </Style>
+  <Style x:Key="GraySim" TargetType="PathIcon">
+    <Setter Property="Foreground" Value="{ThemeResource SimGrayBrush}" />
+  </Style>
+
   <!-- A button without a face: rows, icons and links. -->
   <Style x:Key="PlainButton" TargetType="Button">
     <Setter Property="Background" Value="{StaticResource ClearBrush}" />

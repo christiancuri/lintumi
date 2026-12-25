@@ -51,7 +51,11 @@ public sealed record ChatItem
 
     public string? From { get; init; }
 
+    /// <summary>The slot of its SIM, at the time.</summary>
     public int? Sim { get; init; }
+
+    /// <summary>The id of its line. Null in what an older phone wrote.</summary>
+    public string? SimId { get; init; }
 
     public ValueList<Attachment> Attachments { get; init; } = [];
 
@@ -61,6 +65,9 @@ public sealed record ChatItem
 
     /// <summary>The command behind it, while there is no message.</summary>
     public string? CommandId { get; init; }
+
+    /// <summary>The command it came from, also once it is a message.</summary>
+    public string? RequestId { get; init; }
 
     /// <summary>The phone was asked to delete it.</summary>
     public bool IsDeleting { get; init; }
@@ -100,6 +107,9 @@ public sealed record Conversation
 
     public bool IsKnown => Names.Any(name => name is not null);
 
+    /// <summary>The newest text that says which SIM it used.</summary>
+    public ChatItem? LastWithSim => Items.LastOrDefault(item => item.Sim is not null || item.SimId is not null);
+
     /// <summary>The SIM of the newest text that says which one it used.</summary>
     public int? Sim => Items.LastOrDefault(item => item.Sim is not null)?.Sim;
 
@@ -125,6 +135,11 @@ public sealed partial record Inbox
     /// <summary>A SIM 2 was seen: the choice is worth showing.</summary>
     public bool HasTwoSims { get; init; }
 
+    /// <summary>The SIMs that the phone has or had. Those in it come first, by slot. Empty with a phone up to 0.3.0.</summary>
+    public ValueList<PhoneLine> Lines { get; init; } = [];
+
+    public IEnumerable<PhoneLine> LinesInPhone => Lines.Where(line => line.IsInPhone);
+
     public int Unread => Conversations.Sum(conversation => conversation.IsArchived ? 0 : conversation.Unread);
 
     public Conversation? Conversation(string? id) => Conversations.FirstOrDefault(conversation => conversation.Id == id);
@@ -140,6 +155,33 @@ public sealed partial record Inbox
         var index = Find(Conversations.Select(conversation => conversation.Addresses), addresses);
         return index < 0 ? null : Conversations[index];
     }
+
+    public PhoneLine? Line(string? id) => id is null ? null : Lines.FirstOrDefault(line => line.Id == id);
+
+    public string NameOf(PhoneLine line) => line.Name(Lines);
+
+    /// <summary>The line of a text. Null when there is nothing to tell apart: fewer than two lines are known.</summary>
+    public LineMark? MarkOf(ChatItem item) => MarkOf(
+        item.Sim, item.SimId, item.Delivery?.State is DeliveryState.WaitingServer or DeliveryState.WaitingPhone or DeliveryState.Sending);
+
+    /// <param name="isGoing">Only then a slot says which line it is: the SIM in it may have changed since.</param>
+    public LineMark? MarkOf(int? sim, string? simId, bool isGoing = false)
+    {
+        if (Lines.Count < 2)
+        {
+            return null;
+        }
+
+        var line = Line(simId) ?? (isGoing && sim is not null ? Lines.FirstOrDefault(line => line.Slot == sim) : null);
+        return line is not null ? new LineMark(NameOf(line), line.Color)
+            : sim is null ? null
+            : new LineMark(PhoneLine.NameOf(sim), SimColor.Gray);
+    }
+
+    /// <summary>The lines in the phone that a failed text did not try.</summary>
+    public IEnumerable<PhoneLine> OtherLines(ChatItem item) => Lines.Count < 2
+        ? []
+        : LinesInPhone.Where(line => Line(item.SimId) is { } used ? line.Id != used.Id : line.Slot != item.Sim);
 
     public string? NameOf(string address) => People.FirstOrDefault(person => person.Address == address)?.Name;
 

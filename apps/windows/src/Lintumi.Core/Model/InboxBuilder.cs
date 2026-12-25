@@ -19,7 +19,8 @@ public sealed partial record Inbox
         IReadOnlyDictionary<string, long>? readUpTo = null,
         IReadOnlyDictionary<string, long>? archivedAt = null,
         IEnumerable<string>? deletedIds = null,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null,
+        IEnumerable<PhoneLine>? lines = null)
     {
         var removedBefore = ((now ?? DateTimeOffset.UtcNow) - CommandKept).ToUnixTimeMilliseconds();
         var sortedPeople = people.OrderBy(person => person.Name, Comparer<string>.Create(CompareNames))
@@ -27,7 +28,13 @@ public sealed partial record Inbox
         var builder = new Builder(sortedPeople, [.. commands.Select(plain => Settled(plain, removedBefore))], deletedIds ?? []);
         builder.AddMessages(messages, readUpTo);
         builder.AddCommands();
-        return new Inbox { Conversations = builder.Finish(archivedAt), People = sortedPeople, HasTwoSims = builder.HasTwoSims };
+        return new Inbox
+        {
+            Conversations = builder.Finish(archivedAt),
+            People = sortedPeople,
+            HasTwoSims = builder.HasTwoSims,
+            Lines = (lines ?? []).OrderBy(line => line.Slot ?? int.MaxValue).ThenBy(line => line.Id, StringComparer.Ordinal).ToValueList(),
+        };
     }
 
     private static int CompareNames(string? a, string? b) => CultureInfo.CurrentCulture.CompareInfo.Compare(a, b, NameOrder);
@@ -134,7 +141,9 @@ public sealed partial record Inbox
                     Delivery = DeliveryOf(plain),
                     Body = send.Body,
                     Sim = send.Sim,
+                    SimId = send.SimId,
                     CommandId = command.Id,
+                    RequestId = command.Id,
                 });
             }
         }
@@ -186,8 +195,10 @@ public sealed partial record Inbox
                 Body = payload.Body,
                 From = payload.From,
                 Sim = payload.Sim,
+                SimId = payload.SimId,
                 Attachments = payload.Attachments ?? [],
                 Code = isIncoming ? CodeCache.Find(message.Id, payload.Body) : null,
+                RequestId = payload.CommandId,
                 IsUnread = isIncoming && !message.Read && message.At > readUpTo,
                 IsDeleting = _deletingMessages.Contains(message.Id) || _deletingConversations.Contains(message.ConversationId),
             };

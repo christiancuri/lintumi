@@ -17,8 +17,8 @@ public sealed partial class SyncEngine
         set => Volatile.Write(ref _isFlushing, value);
     }
 
-    public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim) =>
-        OnQueue(() => Enqueue(CommandType.Send, new SendPayload(addresses.ToValueList(), body, sim)));
+    public Task<string> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string? simId = null) =>
+        OnQueue(() => Enqueue(CommandType.Send, new SendPayload(addresses.ToValueList(), body, sim, simId)));
 
     public Task MarkReadAsync(string conversationId) => OnQueue(() =>
     {

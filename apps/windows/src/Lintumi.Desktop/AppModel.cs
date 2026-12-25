@@ -216,6 +216,7 @@ public sealed partial class AppModel : ObservableObject, IDisposable
         IsKeyRefused = false;
         Phase = AppPhase.Linked;
         _ = FollowAsync(session);
+        _ = Quietly("notifications", RecallAsync());
         _ = Quietly("sync", session.RunAsync(_running.Token));
     }
 
@@ -284,8 +285,10 @@ public sealed partial class AppModel : ObservableObject, IDisposable
     {
         Close();
         _services.Popup.Dismiss();
+        ForgetNotifications();
         _drafts.Clear();
         _simChoices.Clear();
+        _lineChoices.Clear();
         Recipients.Clear();
         Selection = null;
         IsWritingNew = false;
@@ -407,6 +410,9 @@ public sealed partial class AppModel : ObservableObject, IDisposable
             case SyncEvent.Arrived(var item, var sender):
                 Arrived(item, sender);
                 break;
+            case SyncEvent.Missed(var ids):
+                NotifyMissed(ids);
+                break;
             case SyncEvent.Ended:
                 Forget();
                 WasUnlinked = true;
@@ -430,48 +436,76 @@ public sealed partial class AppModel : ObservableObject, IDisposable
             Inbox = next;
         }
 
+        _loaded.TrySetResult();
         MarkSelectionRead();
+        FollowReplies();
     }
 
     private void Arrived(ChatItem item, string sender)
     {
-        var source = Source(sender, item.Sim);
-        if (item.Code is { } code)
+        var source = Source(sender, item.Sim, item.SimId);
+        if (item.Code is not null)
         {
             PlaySound();
+        }
+
+        if (!ShowCard(item, source))
+        {
+            Notify(item, sender, hasSound: item.Code is not null && Preferences.PlaysSound);
+        }
+    }
+
+    /// <summary>Codes and links have a card of our own. False for the rest, and when the user does not want it.</summary>
+    private bool ShowCard(ChatItem item, string source)
+    {
+        if (item.Code is { } code)
+        {
             if (Preferences.CopiesCodes)
             {
-                if (CopyCode(item) && Preferences.ShowsCodes)
+                if (!CopyCode(item) || !Preferences.ShowsCodes)
                 {
-                    _services.Popup.Show(CopiedCard(source));
+                    return false;
                 }
+
+                _services.Popup.Show(CopiedCard(source));
+                return true;
             }
-            else if (Preferences.ShowsCodes)
+
+            if (!Preferences.ShowsCodes)
             {
-                _services.Popup.Show(new PopupContent.Code(code, source), () =>
+                return false;
+            }
+
+            _services.Popup.Show(new PopupContent.Code(code, source), () =>
+            {
+                if (CopyCode(item))
                 {
-                    if (CopyCode(item))
-                    {
-                        _services.Popup.Show(CopiedCard(source), duration: PopupContent.Glance);
-                    }
-                });
-            }
-        }
-        else if (Preferences.ShowsCodes && LinkDetector.Find(item.Body) is { } url)
-        {
-            _services.Popup.Show(new PopupContent.Link(url, source), () =>
-            {
-                _services.Shell.OpenLink(url);
-                _services.Popup.Dismiss();
+                    _services.Popup.Show(CopiedCard(source), duration: PopupContent.Glance);
+                }
             });
+            return true;
         }
+
+        if (!Preferences.ShowsCodes || LinkDetector.Find(item.Body) is not { } url)
+        {
+            return false;
+        }
+
+        _services.Popup.Show(new PopupContent.Link(url, source), () =>
+        {
+            _services.Shell.OpenLink(url);
+            _services.Popup.Dismiss();
+        });
+        return true;
     }
 
     internal PopupContent CopiedCard(string source) =>
         new PopupContent.Copied(Preferences.ClearsClipboard ? T["Clears from the clipboard in 90 s"] : source);
 
-    internal string Source(string sender, int? sim) =>
-        sim is { } number ? T.Format("{0}, to SIM {1}", sender, number) : sender;
+    internal string Source(string sender, int? sim, string? simId) =>
+        Inbox.MarkOf(sim, simId) is { } line ? T.Format("{0}, to {1}", sender, line.Name)
+        : Inbox.Lines.Count == 0 && sim is { } number ? T.Format("{0}, to SIM {1}", sender, number)
+        : sender;
 
     /// <summary>No answer from the server, as opposed to an answer that says no.</summary>
     private static bool IsNetwork(Exception error) => error is HttpRequestException or TaskCanceledException or TimeoutException;

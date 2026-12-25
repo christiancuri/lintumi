@@ -179,7 +179,7 @@ internal sealed class Controls(Host host, PretendPhone phone)
     private object Commands()
     {
         var states = host.Api.CommandStates();
-        return phone.Done.Select(done => new { done.Id, done.Type, state = states[done.Id], done.Addresses, done.Body, done.Sim, done.ConversationId, done.UpTo, done.MessageIds })
+        return phone.Done.Select(done => new { done.Id, done.Type, state = states[done.Id], done.Addresses, done.Body, done.Sim, done.SimId, done.ConversationId, done.UpTo, done.MessageIds })
             .ToArray();
     }
 }

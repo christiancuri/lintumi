@@ -4,6 +4,7 @@ public enum SettingsPane
 {
     General,
     Codes,
+    Notifications,
     Phone,
     About,
 }

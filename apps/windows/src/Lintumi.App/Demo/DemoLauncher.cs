@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Lintumi.Core;
 using Lintumi.Desktop;
 using Lintumi.Desktop.Demo;
+using Lintumi.Desktop.Notifications;
 using Lintumi.Desktop.Popup;
 using Lintumi.Desktop.Settings;
 
@@ -24,14 +25,14 @@ internal sealed class DemoLauncher
         (_options, _preferences) = (options, preferences);
         // Off here, or the card would not be in the screenshot.
         preferences.HidesFromSharing = options.IsHiddenFromSharing;
-        _session = new DemoSession(preferences.Strings.IsPortuguese, options.Window != "offline", options.Window == "failed", TimeProvider.System);
+        _session = new DemoSession(preferences.Strings.IsPortuguese, options.Window != "offline", options.Window is "failed" or "arrived-failed", TimeProvider.System);
     }
 
-    public AppServices Services(IDesktopShell shell, IPopup popup, IClipboard clipboard)
+    public AppServices Services(IDesktopShell shell, IPopup popup, INotifications notifications, IClipboard clipboard)
     {
         _popup = popup;
         return new AppServices(
-            _preferences, new AccountStore(new MemorySecretStore()), new DemoCodes(), popup, clipboard, shell, Program.Log.Error, TimeProvider.System);
+            _preferences, new AccountStore(new MemorySecretStore()), new DemoCodes(), popup, notifications, clipboard, shell, Program.Log.Error, TimeProvider.System);
     }
 
     public async Task ShowAsync(AppModel model, Action showPanel)
@@ -65,6 +66,16 @@ internal sealed class DemoLauncher
                 break;
             case "settings-codes":
                 model.ShowSettings(SettingsPane.Codes);
+                break;
+            case "settings-notifications":
+                model.ShowSettings(SettingsPane.Notifications);
+                break;
+            case "arrived" or "arrived-failed":
+                // Without a window, as by the clock.
+                _session.Receive("ms", "Running late, 10 minutes", "Vou atrasar 10 minutos");
+                break;
+            case "missed":
+                _session.Miss();
                 break;
             case "settings-phone":
                 model.ShowSettings(SettingsPane.Phone);
@@ -102,7 +113,7 @@ internal sealed class DemoLauncher
 
     private void ShowPopup(AppModel model, string kind)
     {
-        string bank = model.Source("Banco Aurora", 1), pixwave = model.Source("Pixwave", 2);
+        string bank = model.Source("Banco Aurora", 1, DemoSession.LineId(1)), pixwave = model.Source("Pixwave", 2, DemoSession.LineId(2));
         PopupContent content = kind switch
         {
             "copied" => model.CopiedCard(bank),

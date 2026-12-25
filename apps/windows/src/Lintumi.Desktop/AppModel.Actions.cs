@@ -16,6 +16,7 @@ public sealed partial class AppModel
 
     private readonly Dictionary<string, string> _drafts = [];
     private readonly Dictionary<string, int> _simChoices = [];
+    private readonly Dictionary<string, string> _lineChoices = [];
 
     /// <summary>Who a new text goes to.</summary>
     public ObservableCollection<Person> Recipients { get; } = [];
@@ -85,6 +86,7 @@ public sealed partial class AppModel
     /// <summary>Reading is what the user does in front of the window, not what happens behind it.</summary>
     private void MarkSelectionRead()
     {
+        TidyNotifications();
         if (IsWindowActive && Current is { Unread: > 0 } current)
         {
             MarkRead(current.Id);
@@ -98,9 +100,32 @@ public sealed partial class AppModel
 
     public void SetDraft(Conversation? conversation, string text) => _drafts[conversation?.Id ?? New] = text;
 
-    /// <summary>The SIM a text goes out with. Null when there is nothing to choose.</summary>
+    /// <summary>What a text can go out with. Empty when there is nothing to choose.</summary>
+    public IReadOnlyList<PhoneLine> LineChoices => Inbox.LinesInPhone.ToList() is { Count: > 1 } lines ? lines : [];
+
+    /// <summary>
+    /// The line a text goes out with: the chosen one, else the one of the newest text, else the first. Null when there is
+    /// nothing to choose.
+    /// </summary>
+    public PhoneLine? Line(Conversation? conversation)
+    {
+        var lines = LineChoices.ToList();
+        var last = conversation?.LastWithSim;
+        return lines.Find(line => line.Id == _lineChoices.GetValueOrDefault(conversation?.Id ?? New))
+            ?? lines.Find(line => last?.SimId is { } id ? line.Id == id : line.Slot == last?.Sim)
+            ?? lines.FirstOrDefault();
+    }
+
+    public void Choose(PhoneLine line, Conversation? conversation)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        _lineChoices[conversation?.Id ?? New] = line.Id;
+        Raise(nameof(Line));
+    }
+
+    /// <summary>The slot a text goes out with, for a phone that does not name its lines. Null when there is nothing to choose.</summary>
     public int? Sim(Conversation? conversation) =>
-        !Inbox.HasTwoSims ? null
+        !Inbox.HasTwoSims || Inbox.Lines.Count > 0 ? null
         : _simChoices.TryGetValue(conversation?.Id ?? New, out var chosen) ? chosen
         : conversation?.Sim ?? 1;
 
@@ -119,7 +144,7 @@ public sealed partial class AppModel
         }
 
         PutDraft(conversation.Id, "");
-        if (!await SendAsync(conversation.Addresses, body, Sim(conversation), conversation.Title))
+        if (await SendAsync(conversation.Addresses, body, conversation, conversation.Title) is null)
         {
             GiveBack(conversation.Id, body);
         }
@@ -136,7 +161,7 @@ public sealed partial class AppModel
         }
 
         PutDraft(New, "");
-        if (!await SendAsync(addresses, body, Sim(null), string.Join(", ", people.Select(person => person.Name))))
+        if (await SendAsync(addresses, body, null, string.Join(", ", people.Select(person => person.Name))) is null)
         {
             GiveBack(New, body);
             return;
@@ -150,13 +175,16 @@ public sealed partial class AppModel
         IsWritingNew = false;
     }
 
-    public async Task RetryAsync(ChatItem item)
+    /// <param name="with">Another line. Null for the same one.</param>
+    public async Task RetryAsync(ChatItem item, PhoneLine? with = null)
     {
+        ArgumentNullException.ThrowIfNull(item);
+        var line = with ?? Inbox.Line(item.SimId);
         if (Inbox.Conversation(item.ConversationId) is { } conversation)
         {
             await AttemptAsync(async messaging =>
             {
-                await messaging.SendAsync(conversation.Addresses, item.Body, item.Sim);
+                await messaging.SendAsync(conversation.Addresses, item.Body, line?.Slot ?? item.Sim, line?.Id ?? item.SimId);
                 if (item.CommandId is { } command)
                 {
                     await messaging.DismissAsync(command);
@@ -237,7 +265,7 @@ public sealed partial class AppModel
     /// <summary>The real card with a made-up code. Its button copies nothing.</summary>
     public void TryPopup()
     {
-        var source = Source(T["Example"], 1);
+        var source = Source(T["Example"], 1, Inbox.LinesInPhone.FirstOrDefault()?.Id);
         PlaySound();
         _services.Popup.Show(
             new PopupContent.Code("123456", source), () => _services.Popup.Show(CopiedCard(source), duration: PopupContent.Glance));
@@ -274,16 +302,22 @@ public sealed partial class AppModel
         }
     });
 
-    private async Task<bool> SendAsync(IReadOnlyList<string> addresses, string body, int? sim, string name)
+    /// <param name="answered">The text it answers, when that is known: it goes out with the same line.</param>
+    /// <returns>The id of the command, or null when it did not go.</returns>
+    private async Task<string?> SendAsync(
+        IReadOnlyList<string> addresses, string body, Conversation? conversation, string name, ChatItem? answered = null)
     {
+        var line = LineChoices.FirstOrDefault(line => line.Id == answered?.SimId) ?? Line(conversation);
+        var usual = Sim(conversation);
+        var sim = line?.Slot ?? (usual is null ? null : answered?.Sim ?? usual);
         string? command = null;
-        if (!await AttemptAsync(async messaging => command = await messaging.SendAsync(addresses, body, sim)))
+        if (!await AttemptAsync(async messaging => command = await messaging.SendAsync(addresses, body, sim, line?.Id)))
         {
-            return false;
+            return null;
         }
 
         _ = Quietly("waiting", WarnIfWaitingAsync(command!, name));
-        return true;
+        return command;
     }
 
     private async Task WarnIfWaitingAsync(string command, string name)

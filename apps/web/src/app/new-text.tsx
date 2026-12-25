@@ -146,7 +146,7 @@ export function NewText() {
       <Composer
         draftId={DRAFT_ID}
         addresses={all}
-        sim={existing?.sim ?? null}
+        usual={existing ?? { sim: null, simId: null }}
         placeholder={
           all.length === 1
             ? t.thread.placeholder(nameOf(all[0] ?? ""))

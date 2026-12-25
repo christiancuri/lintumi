@@ -8,6 +8,8 @@ import {
   learnCountry,
   normalizeAddress,
 } from "./numbers.ts";
+import { lineOf, linesInPhone, nameLines } from "./sims.ts";
+import type { Line, SimRef } from "./sims.ts";
 import type { ClientState } from "./store.ts";
 
 /** Builds conversations from texts, contacts and what is on its way. */
@@ -26,7 +28,7 @@ export type TextStatus =
   | "deleting";
 
 /** A text on the screen: a message, or a command that has none yet. */
-export interface TextItem {
+export interface TextItem extends SimRef {
   id: string;
   messageId: string | null;
   commandId: string | null;
@@ -36,13 +38,17 @@ export interface TextItem {
   readable: boolean;
   from: string | null;
   body: string;
-  sim: 1 | 2 | null;
+  /** Null when nothing says it, as in texts from phones up to 0.3.0. */
+  line: Line | null;
   attachments: AttachmentInfo[];
   code: string | null;
   status: TextStatus | null;
+  /** Who failed: null also when the server refused it. */
+  failure: "phone" | "sim_missing" | null;
 }
 
-export interface Conversation {
+/** `sim` and `simId` are those of the newest text that says one. */
+export interface Conversation extends SimRef {
   id: string;
   addresses: string[];
   title: string;
@@ -59,7 +65,8 @@ export interface Conversation {
   unread: number;
   /** Time of the newest incoming text, to mark everything as read. */
   newestIncomingAt: number;
-  sim: 1 | 2 | null;
+  /** The line of the newest text; null while there is only one. */
+  line: Line | null;
   deleting: boolean;
 }
 
@@ -78,11 +85,15 @@ export interface Inbox {
   people: Person[];
   /** The SIM of the newest text; null when the phone never said. */
   sim: 1 | 2 | null;
+  /** By id, with those that were taken out of the phone. */
+  lines: ReadonlyMap<string, Line>;
+  /** Those that can send now. */
+  inPhone: Line[];
 }
 
 export type InboxSource = Pick<
   ClientState,
-  "texts" | "contacts" | "commands" | "outbox" | "deleted" | "hidden"
+  "texts" | "contacts" | "sims" | "commands" | "outbox" | "deleted" | "hidden"
 >;
 
 export function addressesKey(addresses: readonly string[]): string {
@@ -127,9 +138,30 @@ function messageStatus(
   }
 }
 
-function commandItem(command: PhoneCommand): TextItem | null {
+function failureOf(errorCode: string | null | undefined): TextItem["failure"] {
+  return errorCode === "sim_missing" ? "sim_missing" : "phone";
+}
+
+/** The texts whose line is not that of the one before. */
+export function lineChanges(items: readonly TextItem[]): ReadonlySet<TextItem> {
+  const changes = new Set<TextItem>();
+  let before: string | null = null;
+  for (const item of items) {
+    if (!item.line) continue;
+    const now = item.line.id ?? item.line.name;
+    if (before !== null && now !== before) changes.add(item);
+    before = now;
+  }
+  return changes;
+}
+
+function commandItem(
+  command: PhoneCommand,
+  lines: ReadonlyMap<string, Line>,
+  onServer: boolean,
+): TextItem | null {
   if (command.action.type !== "send") return null;
-  const { body, sim, attachments } = command.action.payload;
+  const { body, sim, simId = null, attachments } = command.action.payload;
   return {
     id: command.id,
     messageId: null,
@@ -141,9 +173,15 @@ function commandItem(command: PhoneCommand): TextItem | null {
     from: null,
     body,
     sim,
+    simId,
+    line: lineOf({ sim, simId }, lines, true),
     attachments: attachments ?? [],
     code: null,
     status: command.state === "accepted" ? "sending" : command.state,
+    failure:
+      command.state === "failed" && onServer
+        ? failureOf(command.errorCode)
+        : null,
   };
 }
 
@@ -184,6 +222,7 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
   const requests = readRequests(commands, now);
   learnCountry(new Set([...texts.values()].flatMap((text) => text.addresses)));
 
+  const lines = nameLines(source.sims.values());
   const people = [...contacts.values()].toSorted((a, b) =>
     a.name.localeCompare(b.name),
   );
@@ -225,6 +264,7 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
     const deletedFrom = requests.conversations.get(text.conversationId) ?? 0;
     const deleting = requests.texts.has(text.id) || text.at <= deletedFrom;
     const outgoing = text.direction === "out";
+    const status = messageStatus(text, command);
     group.items.push({
       id: text.id,
       messageId: text.id,
@@ -239,16 +279,19 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
       from: text.from,
       body: text.body,
       sim: text.sim,
+      simId: text.simId,
+      line: lineOf(text, lines, text.status === "pending"),
       attachments: text.attachments,
       code: text.code,
-      status: deleting ? "deleting" : messageStatus(text, command),
+      status: deleting ? "deleting" : status,
+      failure: status === "failed" ? failureOf(command?.errorCode) : null,
     });
   }
 
   const aliases = new Map<string, string>();
   for (const command of commands) {
     const { action } = command;
-    const item = commandItem(command);
+    const item = commandItem(command, lines, source.commands.has(command.id));
     if (!item || action.type !== "send") continue;
     const madeHere = action.conversationId;
     const real = idByCommand.get(command.id);
@@ -282,6 +325,7 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
     const [first = ""] = addresses;
     const incoming = items.filter((item) => !item.outgoing);
     const shortCode = addresses.length === 1 && isShortCode(first);
+    const lastSim = items.findLast((item) => item.sim ?? item.simId);
     const known = addresses.some((address) => nameOf(address) !== undefined);
     const conversation: Conversation = {
       id,
@@ -298,7 +342,12 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
       code: last.code,
       unread: incoming.filter((item) => !item.read).length,
       newestIncomingAt: incoming.at(-1)?.at ?? 0,
-      sim: items.findLast((item) => item.sim !== null)?.sim ?? null,
+      sim: lastSim?.sim ?? null,
+      simId: lastSim?.simId ?? null,
+      line:
+        lines.size > 1
+          ? (items.findLast((item) => item.line)?.line ?? null)
+          : null,
       deleting: items.every((item) => item.status === "deleting"),
     };
     return [conversation];
@@ -314,5 +363,7 @@ export function buildInbox(source: InboxSource, now = Date.now()): Inbox {
     aliases,
     people,
     sim,
+    lines,
+    inPhone: linesInPhone(lines),
   };
 }

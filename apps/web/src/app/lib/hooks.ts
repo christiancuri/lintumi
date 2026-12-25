@@ -8,6 +8,7 @@ import { useClient } from "./store.ts";
 const PARTS = [
   "texts",
   "contacts",
+  "sims",
   "commands",
   "outbox",
   "deleted",

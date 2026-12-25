@@ -21,17 +21,17 @@ export const legalPt: LegalPages = {
         points: [
           "SMS e MMS: para mostrar, receber, enviar e excluir suas mensagens, que é o trabalho de um app de SMS.",
           "Contatos: para mostrar de quem é cada mensagem e deixar você escolher para quem escrever. As fotos dos contatos aparecem no celular e nunca são enviadas.",
-          "Seu número de telefone e seus SIMs: para não incluir você na lista de pessoas de uma mensagem em grupo e para você escolher qual SIM envia.",
+          "Seu número de telefone e seus chips (SIM): a operadora e o número de cada um, para não incluir você na lista de pessoas de uma mensagem em grupo, para mostrar em qual chip uma mensagem chegou e para você escolher qual chip envia.",
           "Câmera: para ler o QR code que conecta um aparelho. A imagem é lida no celular e não é guardada nem enviada.",
         ],
       },
       {
         title: "Quando algo sai do seu celular",
-        text: "Criar uma conta nos envia o que uma conta precisa ter, listado abaixo, e nenhuma mensagem. As mensagens só começam a subir quando você concordou com isso e há pelo menos um aparelho conectado. Aí o celular envia as mensagens do período que você escolheu nas configurações (de 30 dias a um ano), os anexos delas e os nomes dos contatos dessas conversas. Ele nunca envia o resto da sua lista de contatos.",
+        text: "Criar uma conta nos envia o que uma conta precisa ter, listado abaixo, e nenhuma mensagem. As mensagens só começam a subir quando você concordou com isso e há pelo menos um aparelho conectado. Aí o celular envia as mensagens do período que você escolheu nas configurações (de 30 dias a um ano), os anexos delas, os nomes dos contatos dessas conversas e, de cada um dos seus chips, a operadora, o número e o nome que você dá a ele. Tudo vai criptografado, para os seus aparelhos conectados mostrarem. Ele nunca envia o resto da sua lista de contatos.",
       },
       {
         title: "O que não conseguimos ver",
-        text: "Seu celular criptografa o texto das mensagens, os números de telefone, os nomes dos contatos e os arquivos antes de eles saírem dele. A chave vai do celular para cada aparelho conectado por meio de um QR code. Ela nunca é enviada ao nosso servidor de uma forma que ele consiga ler.",
+        text: "Seu celular criptografa o texto das mensagens, os números de telefone, os nomes dos contatos, a operadora, o número e o nome dos seus chips e os arquivos antes de eles saírem dele. A chave vai do celular para cada aparelho conectado por meio de um QR code. Ela nunca é enviada ao nosso servidor de uma forma que ele consiga ler.",
       },
       {
         title: "O que o servidor consegue ler",
@@ -40,6 +40,7 @@ export const legalPt: LegalPages = {
           "De cada aparelho: se é um celular, um navegador, um Mac ou um PC com Windows, o nome (como “Chrome no macOS”, ou a marca e o modelo do celular), quando foi conectado, quando esteve ativo pela última vez, a chave pública e, nos celulares, um identificador daquela instalação.",
           "De cada mensagem: quando foi enviada ou recebida, se entrou ou saiu, se foi lida, a situação da entrega, o tamanho e um identificador que agrupa a conversa sem dizer com quem ela é. O conteúdo é criptografado.",
           "Contatos e anexos, criptografados. Conseguimos ver quantos são, o tamanho deles e a qual mensagem um anexo pertence.",
+          "Chips, criptografados. Conseguimos ver apenas quantos registros de chip existem e o tamanho deles.",
           "De cada pedido que um aparelho conectado faz ao seu celular: se é para enviar, marcar como lida ou excluir, quando foi feito, por qual aparelho e como terminou. O conteúdo é criptografado.",
           "Para cada aparelho conectado: cópias da sua chave, trancadas para que só aquele aparelho consiga abrir.",
           "As sessões abertas, apenas como hashes.",
@@ -54,7 +55,7 @@ export const legalPt: LegalPages = {
         text: "Estas são as bases da Lei Geral de Proteção de Dados (LGPD). A lei europeia (GDPR) tem as mesmas três.",
         points: [
           "Para prestar o serviço que você pediu (contrato): sua conta, seus aparelhos e a passagem das mensagens criptografadas entre eles.",
-          "Porque você concordou (consentimento): o envio das suas mensagens, dos anexos e dos nomes de contatos, criptografados, do celular para o servidor. Você pode mudar de ideia quando quiser.",
+          "Porque você concordou (consentimento): o envio das suas mensagens, dos anexos, dos nomes de contatos e da operadora, do número e do nome dos seus chips, criptografados, do celular para o servidor. Você pode mudar de ideia quando quiser.",
           "Para manter o serviço seguro (legítimo interesse): os limites de tentativas e os registros para encontrar erros e abusos.",
         ],
       },
@@ -85,6 +86,7 @@ export const legalPt: LegalPages = {
         points: [
           "Conta e aparelhos: até você excluir a conta. Um aparelho que você desconecta é removido na hora.",
           "Mensagens e nomes de contatos: até você excluir a mensagem, ou ela ficar mais antiga que o período escolhido no celular. Na próxima sincronização do celular, a cópia criptografada é excluída do servidor. Uma marca vazia com o identificador dela fica até você excluir a conta, para que seus outros aparelhos também a excluam.",
+          "Chips: até você excluir a conta. O registro criptografado fica mesmo depois que você tira o chip, para que as mensagens antigas ainda digam em qual deles chegaram.",
           "Sem nenhum aparelho conectado, ou com a sincronização desligada, o celular não fala com o servidor sobre suas mensagens. A cópia criptografada que já estava lá fica, mesmo que você exclua a mensagem no celular, até a sincronização voltar ou você excluir a conta.",
           "Anexos: excluídos do servidor junto com a mensagem. Um arquivo enviado de um aparelho conectado fica lá só para o celular buscar e é excluído em até 7 dias.",
           "Pedidos de aparelhos conectados: excluídos em até 7 dias depois de terminarem ou expirarem.",
@@ -238,7 +240,7 @@ export const legalPt: LegalPages = {
         points: [
           "Seu e-mail, e o hash da sua senha ou o identificador da sua conta do Google.",
           "Seu celular e todos os aparelhos conectados, com as sessões e as cópias trancadas da sua chave. Todos perdem o acesso.",
-          "As cópias criptografadas das suas mensagens, dos anexos e dos nomes de contatos, e os pedidos feitos por aparelhos conectados.",
+          "As cópias criptografadas das suas mensagens, dos anexos, dos nomes de contatos e dos dados dos seus chips, e os pedidos feitos por aparelhos conectados.",
         ],
       },
       {

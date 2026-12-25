@@ -25,6 +25,7 @@ import {
   sealEnvelope,
   sendPayloadSchema,
   sessionSchema,
+  simIdText,
   wrapBundle,
 } from "@lintumi/common";
 import type {
@@ -34,13 +35,20 @@ import type {
   MessageInput,
   MessagePayload,
   Session,
+  SimPayload,
 } from "@lintumi/common";
 
 import { EventParser } from "../../src/app/lib/event-parser.ts";
 import type { FakeConversation } from "./conversations.ts";
 
 /** How it answers a text it is asked to send. */
-export type Answer = "deliver" | "fail" | "uncertain" | "expire" | "hold";
+export type Answer =
+  | "deliver"
+  | "fail"
+  | "missing"
+  | "uncertain"
+  | "expire"
+  | "hold";
 
 interface StoredText {
   payload: MessagePayload;
@@ -51,12 +59,19 @@ interface StoredText {
 export class FakePhone {
   answer: Answer = "deliver";
   /** Texts and requests it carried out, to check against. */
-  readonly sent: { addresses: string[]; body: string; files: number[] }[] = [];
+  readonly sent: {
+    addresses: string[];
+    body: string;
+    files: number[];
+    sim: 1 | 2 | null;
+  }[] = [];
 
   readonly #api: string;
   readonly #password = randomUUID();
   readonly #installId = randomUUID();
   readonly #texts = new Map<string, StoredText>();
+  /** Ids of the lines, by slot. */
+  readonly #simIds = new Map<number, string>();
   /** Public keys read from QR codes, by device. */
   readonly #deviceKeys = new Map<string, string>();
   readonly #done = new Set<string>();
@@ -165,6 +180,26 @@ export class FakePhone {
     return id;
   }
 
+  /** Its lines. Without them it is like a phone with 0.3.0. */
+  async putSims(list: SimPayload[]): Promise<void> {
+    const sims = [];
+    for (const [index, sim] of list.entries()) {
+      const text = simIdText(this.#installId, index + 1);
+      const id = await recordId(this.#bundle.convKey, text);
+      if (sim.slot) this.#simIds.set(sim.slot, id);
+      const json = JSON.stringify(sim);
+      const payload = await sealEnvelope(this.#bundle, "sim", id, json);
+      sims.push({ id, payload });
+    }
+    await this.#call("PUT", "/sync/sims", { sims, deleted: [] });
+  }
+
+  /** The line in a slot, as a text says it. */
+  #line(sim: 1 | 2 | null): Pick<MessagePayload, "sim" | "simId"> {
+    const simId = sim && this.#simIds.get(sim);
+    return simId ? { sim, simId } : { sim };
+  }
+
   async addConversations(list: FakeConversation[]): Promise<void> {
     const ids: string[] = [];
     const contacts = new Map<string, { address: string; name: string }>();
@@ -180,7 +215,7 @@ export class FakePhone {
               addresses,
               from: mine ? null : (from ?? addresses[0] ?? null),
               body,
-              sim,
+              ...this.#line(sim),
             },
             {
               direction: mine ? "out" : "in",
@@ -230,7 +265,7 @@ export class FakePhone {
         addresses: [from],
         from,
         body,
-        sim: 1,
+        ...this.#line(1),
         ...(file && { attachments }),
       },
       { direction: "in", at: Date.now(), read: false, status: "received" },
@@ -400,8 +435,10 @@ export class FakePhone {
   }
 
   async #send(commandId: string, content: unknown): Promise<void> {
-    const { addresses, body, sim, attachments } =
+    const { addresses, body, sim, simId, attachments } =
       sendPayloadSchema.parse(content);
+    const inSlot = [...this.#simIds].find(([, id]) => id === simId)?.[0];
+    const slot = inSlot === 1 || inSlot === 2 ? inSlot : sim;
     if (this.answer === "expire") {
       await this.#report(commandId, { state: "expired" });
       return;
@@ -416,6 +453,11 @@ export class FakePhone {
       await this.#report(commandId, { state: "failed" });
       return;
     }
+    if (this.answer === "missing") {
+      const errorCode = "sim_missing";
+      await this.#report(commandId, { state: "failed", errorCode });
+      return;
+    }
     const files: number[] = [];
     for (const { id } of attachments ?? []) {
       const response = await this.#call("GET", `/attachments/${id}`);
@@ -425,13 +467,13 @@ export class FakePhone {
       });
       files.push(file.length);
     }
-    this.sent.push({ addresses, body, files });
+    this.sent.push({ addresses, body, files, sim: slot });
     const messageId = await this.#store(
       {
         addresses,
         from: null,
         body,
-        sim: sim ?? 1,
+        ...this.#line(slot ?? 1),
         commandId,
         ...(attachments && { attachments }),
       },

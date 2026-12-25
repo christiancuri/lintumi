@@ -14,6 +14,7 @@ import { Bubble, CodeCard } from "./bubble.tsx";
 import { Composer } from "./composer.tsx";
 import type { Dictionary } from "./i18n/en.ts";
 import { useT, useTimes } from "./i18n/language.ts";
+import { lineChanges } from "./lib/conversations.ts";
 import type { Conversation } from "./lib/conversations.ts";
 import { useAttention, useCopy, useInbox, useNow } from "./lib/hooks.ts";
 import { formatAddress } from "./lib/numbers.ts";
@@ -24,6 +25,7 @@ import { SECTIONS, conversationPath, useSection } from "./section.ts";
 import { Avatar } from "./ui/avatar.tsx";
 import { Button } from "./ui/button.tsx";
 import { Confirm } from "./ui/confirm.tsx";
+import { LineName } from "./ui/line.tsx";
 import { Menu, MenuItem } from "./ui/menu.tsx";
 
 const PAGE = 120;
@@ -92,7 +94,7 @@ function OpenThread({ conversation }: { conversation: Conversation }) {
         <Composer
           draftId={conversation.id}
           addresses={addresses}
-          sim={conversation.sim}
+          usual={conversation}
           placeholder={
             group ? t.thread.placeholderGroup : t.thread.placeholder(title)
           }
@@ -116,7 +118,7 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
   const navigate = useNavigate();
   const { copy } = useCopy();
   const [asking, setAsking] = useState(false);
-  const { id, title, person, code, unread, addresses } = conversation;
+  const { id, title, person, code, unread, addresses, line } = conversation;
   const list = SECTIONS.find(({ name }) => name === section)?.path ?? "/";
   return (
     <header className="flex flex-none items-center gap-3 border-b px-3 pt-3 pb-3 wide:px-6 wide:pt-[18px] wide:pb-3.5">
@@ -136,8 +138,14 @@ function ThreadHeader({ conversation }: { conversation: Conversation }) {
         <h2 className="truncate text-[17px] leading-[1.3] font-semibold">
           {title || t.list.unknown}
         </h2>
-        <div className="truncate text-[13px] text-muted-foreground">
-          {subtitleOf(conversation, t)}
+        <div className="flex gap-1.5 text-[13px] text-muted-foreground">
+          <span className="truncate">{subtitleOf(conversation, t)}</span>
+          {line && (
+            <>
+              <span aria-hidden="true">·</span>
+              <LineName line={line} className="max-w-[60%] flex-none" />
+            </>
+          )}
         </div>
       </div>
       <Menu
@@ -182,7 +190,7 @@ function Texts({ conversation }: { conversation: Conversation }) {
   const t = useT();
   const times = useTimes();
   const now = useNow();
-  const { people } = useInbox();
+  const { people, inPhone } = useInbox();
   const [params] = useSearchParams();
   const wanted = params.get("text");
   const { items, addresses } = conversation;
@@ -194,6 +202,7 @@ function Texts({ conversation }: { conversation: Conversation }) {
   );
   const lastOutgoing = items.findLast((item) => item.outgoing);
   const lastCode = items.findLast((item) => item.code);
+  const changes = lineChanges(items);
 
   const scroller = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
@@ -270,11 +279,18 @@ function Texts({ conversation }: { conversation: Conversation }) {
                 sender={
                   group && newSender && item.from ? nameOf(item.from) : null
                 }
+                line={changes.has(item) ? item.line : null}
+                inPhone={inPhone}
                 showStatus={item === lastOutgoing}
                 highlighted={item.id === wanted}
-                onSendAgain={() => sendAgain(addresses, item)}
+                onSendAgain={(line) => sendAgain(addresses, item, line)}
               />
-              {item === lastCode && item.code && <CodeCard code={item.code} />}
+              {item === lastCode && item.code && (
+                <CodeCard
+                  code={item.code}
+                  line={conversation.line && item.line}
+                />
+              )}
             </Fragment>
           );
         })}

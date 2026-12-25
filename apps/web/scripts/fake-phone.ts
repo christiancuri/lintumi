@@ -12,7 +12,7 @@
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import { MARINA, fakeConversations } from "./phone/conversations.ts";
+import { MARINA, fakeConversations, fakeSims } from "./phone/conversations.ts";
 import { FakePhone } from "./phone/fake-phone.ts";
 import type { Answer } from "./phone/fake-phone.ts";
 
@@ -23,7 +23,14 @@ const { values } = parseArgs({
   },
 });
 
-const ANSWERS: Answer[] = ["deliver", "fail", "uncertain", "expire", "hold"];
+const ANSWERS: Answer[] = [
+  "deliver",
+  "fail",
+  "missing",
+  "uncertain",
+  "expire",
+  "hold",
+];
 const HELP = `Paste the text of a QR code to link a browser, or type:
   text <words>     Marina sends you a text
   offline, online  the phone's connection
@@ -32,7 +39,9 @@ const HELP = `Paste the text of a QR code to link a browser, or type:
 
 const phone = new FakePhone(values.api);
 await phone.register();
-await phone.addConversations(fakeConversations(values.pt ? "pt" : "en"));
+const language = values.pt ? "pt" : "en";
+await phone.putSims(fakeSims(language));
+await phone.addConversations(fakeConversations(language));
 phone.connect();
 console.log(HELP);
 

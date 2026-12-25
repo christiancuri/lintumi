@@ -44,17 +44,17 @@ export const legalEn: LegalPages = {
         points: [
           "SMS and MMS: to show, receive, send and delete your texts, which is the job of an SMS app.",
           "Contacts: to show who each text is from and to let you pick whom to write to. Photos of contacts are shown on the phone and never sent.",
-          "Your phone number and SIM cards: to leave you out of the list of people in a group text, and to let you choose which SIM sends.",
+          "Your phone number and SIM cards: the carrier and the number of each one, to leave you out of the list of people in a group text, to show which SIM a text came to, and to let you choose which SIM sends.",
           "Camera: to read the QR code that links a device. The image is read on the phone and is not kept or sent.",
         ],
       },
       {
         title: "When something leaves your phone",
-        text: "Creating an account sends us what an account needs, listed below, and no text. Texts start to go up only when you have agreed to it and at least one device is linked. Then the phone sends the texts of the period you chose in the settings (from 30 days to a year), their attachments, and the names of the contacts in those conversations. It never sends the rest of your contact list.",
+        text: "Creating an account sends us what an account needs, listed below, and no text. Texts start to go up only when you have agreed to it and at least one device is linked. Then the phone sends the texts of the period you chose in the settings (from 30 days to a year), their attachments, the names of the contacts in those conversations and, for each of your SIM cards, the carrier, the number and the name you give it. All of it goes encrypted, for your linked devices to show. It never sends the rest of your contact list.",
       },
       {
         title: "What we cannot see",
-        text: "Your phone encrypts the words of your texts, the phone numbers, the names of contacts and the files before they leave it. The key goes from the phone to each device you link through a QR code. It is never sent to our server in a form the server can read.",
+        text: "Your phone encrypts the words of your texts, the phone numbers, the names of contacts, the carrier, number and name of your SIM cards, and the files before they leave it. The key goes from the phone to each device you link through a QR code. It is never sent to our server in a form the server can read.",
       },
       {
         title: "What the server can read",
@@ -63,6 +63,7 @@ export const legalEn: LegalPages = {
           "For each device: whether it is a phone, a browser, a Mac or a Windows PC, its name (such as “Chrome on macOS”, or the brand and model of the phone), when it was linked, when it was last active, its public key and, on phones, an identifier of that installation.",
           "For each text: when it was sent or received, whether it came in or went out, whether it was read, its delivery status, its size, and an identifier that groups a conversation without telling with whom. The content is encrypted.",
           "Contacts and attachments, encrypted. We can see how many there are, their size, and which text an attachment belongs to.",
+          "SIM cards, encrypted. We can see only how many SIM records there are and their size.",
           "For each request a linked device makes to your phone: whether it is to send, to mark as read or to delete, when it was made, by which device, and how it ended. Its content is encrypted.",
           "For each linked device: copies of your key, each locked so that only that device can open it.",
           "Sign-in sessions, only as hashes.",
@@ -77,7 +78,7 @@ export const legalEn: LegalPages = {
         text: "These are the bases in the Brazilian data protection law (LGPD). The European one (GDPR) has the same three.",
         points: [
           "To give you the service you asked for (contract): your account, your devices, and passing encrypted texts between them.",
-          "Because you agreed (consent): sending your texts, attachments and contact names, encrypted, from the phone to the server. You can change your mind at any time.",
+          "Because you agreed (consent): sending your texts, attachments, contact names, and the carrier, number and name of your SIM cards, encrypted, from the phone to the server. You can change your mind at any time.",
           "To keep the service safe (legitimate interest): limits on attempts, and logs to find errors and abuse.",
         ],
       },
@@ -108,6 +109,7 @@ export const legalEn: LegalPages = {
         points: [
           "Account and devices: until you delete the account. A device you unlink is removed at once.",
           "Texts and contact names: until you delete the text, or it gets older than the period you chose on the phone. The next time the phone syncs, the encrypted copy is deleted from the server. An empty mark with its identifier stays until you delete the account, so that your other devices delete it too.",
+          "SIM cards: until you delete the account. The encrypted record stays after you take a SIM out, so that old texts still say which one they came to.",
           "With no linked device, or with sync turned off, the phone does not talk to the server about your texts. The encrypted copy that was already there stays, even if you delete the text on the phone, until sync is back or you delete the account.",
           "Attachments: deleted from the server with their text. A file sent from a linked device is there only for the phone to fetch, and is deleted within 7 days.",
           "Requests from linked devices: deleted within 7 days after they finish or expire.",
@@ -261,7 +263,7 @@ export const legalEn: LegalPages = {
         points: [
           "Your email address, and the hash of your password or the identifier of your Google account.",
           "Your phone and all linked devices, with their sessions and locked copies of your key. They all lose access.",
-          "The encrypted copies of your texts, attachments and contact names, and the requests made by linked devices.",
+          "The encrypted copies of your texts, attachments, contact names and SIM card details, and the requests made by linked devices.",
         ],
       },
       {

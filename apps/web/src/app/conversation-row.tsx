@@ -7,6 +7,7 @@ import { displayCode } from "./lib/code-detector.ts";
 import type { TextItem } from "./lib/conversations.ts";
 import type { SearchHit } from "./lib/search.ts";
 import { Avatar } from "./ui/avatar.tsx";
+import { LineMark } from "./ui/line.tsx";
 
 export function fileLabel(mime: string, t: Dictionary["file"]): string {
   if (mime.startsWith("image/")) return t.photo;
@@ -50,7 +51,7 @@ export function ConversationRow({
   const t = useT();
   const times = useTimes();
   const { conversation, item } = hit;
-  const { title, person, code, unread, last, deleting } = conversation;
+  const { title, person, code, unread, last, line, deleting } = conversation;
   return (
     <Link
       to={to}
@@ -98,6 +99,7 @@ export function ConversationRow({
               {displayCode(code)}
             </span>
           )}
+          {line && <LineMark line={line} />}
         </span>
       </span>
     </Link>

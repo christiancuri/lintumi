@@ -80,6 +80,9 @@ export const pt: Dictionary = {
     filesTooLarge: "Os arquivos podem ter até 5 MB.",
     sim: (slot) => `SIM ${slot}`,
     simChange: (slot) => `Enviar pelo SIM ${slot}. Pressione para trocar`,
+    lineChange: (line) => `Enviar pelo ${line}. Pressione para trocar`,
+    lines: "Enviar pelo",
+    toLine: (line) => `no ${line}`,
     noReplies: "Este remetente não aceita respostas.",
     earlier: "Mostrar mensagens anteriores",
     copyCode: "Copiar código",
@@ -98,13 +101,21 @@ export const pt: Dictionary = {
     sent: "Enviada",
     delivered: "Entregue",
     failed: "Não enviada",
+    failedWith: (line) => `${line} não conseguiu enviar esta mensagem`,
+    simMissing: (line) =>
+      `Não enviada: o chip ${line} não está mais no celular`,
+    someSimMissing: "Não enviada: o chip dela não está mais no celular",
     expired: "Não enviada: seu celular ficou offline por um dia",
     uncertain:
       "Seu celular parou durante o envio. Ela pode ter saído: confira antes de enviar de novo.",
     deleting: "Excluindo no seu celular",
     sendAgain: "Enviar de novo",
+    sendWith: (line) => `Enviar pelo ${line}`,
     dismiss: "Dispensar",
     cancelFailed: "Tarde demais para cancelar: seu celular já a recebeu.",
+  },
+  sim: {
+    line: (name) => `Chip: ${name}`,
   },
   file: {
     photo: "Foto",
@@ -154,6 +165,9 @@ export const pt: Dictionary = {
     unsupported: "Este navegador não consegue proteger suas mensagens",
     unsupportedText:
       "O lintumi precisa de uma conexão segura e de um lugar para guardar a chave. Janelas anônimas e navegadores antigos podem não ter isso.",
+    blocked: "Feche as outras abas do lintumi",
+    blockedText:
+      "O lintumi tem uma versão nova. Ela abre aqui assim que as abas com a antiga forem fechadas ou recarregadas.",
     language: "Idioma",
     device: (browser, system) => `${browser} no ${system}`,
     browser: "Navegador",

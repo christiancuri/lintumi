@@ -1,3 +1,5 @@
+import type { SimPayload } from "@lintumi/common";
+
 /** Invented people and texts, with numbers that belong to nobody. */
 
 export type Language = "en" | "pt";
@@ -16,6 +18,26 @@ export interface FakeConversation {
   names: string[];
   sim: 1 | 2 | null;
   texts: FakeText[];
+}
+
+/** The lines of the phone, the first slot first. */
+export function fakeSims(language: Language): SimPayload[] {
+  return [
+    {
+      slot: 1,
+      label: null,
+      carrier: "Claro",
+      number: "+551155551234",
+      color: "blue",
+    },
+    {
+      slot: 2,
+      label: language === "pt" ? "Trabalho" : "Work",
+      carrier: "Claro",
+      number: "+15555550167",
+      color: "violet",
+    },
+  ];
 }
 
 export const MARINA = "+551155500118";

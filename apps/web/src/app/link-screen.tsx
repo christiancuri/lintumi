@@ -170,16 +170,26 @@ function Code({ step, onRestart }: { step: Step; onRestart: () => void }) {
   );
 }
 
-export function UnsupportedScreen() {
-  const t = useT();
+function Message({ title, text }: { title: string; text: string }) {
   return (
     <Frame>
       <main className="flex flex-1 flex-col items-center justify-center gap-5 py-10 text-center">
         <h1 className="max-w-3xl font-serif text-[clamp(44px,6vw,76px)] leading-none tracking-[-0.02em]">
-          {t.link.unsupported}
+          {title}
         </h1>
-        <p className="max-w-xl">{t.link.unsupportedText}</p>
+        <p className="max-w-xl">{text}</p>
       </main>
     </Frame>
   );
+}
+
+export function UnsupportedScreen() {
+  const { link } = useT();
+  return <Message title={link.unsupported} text={link.unsupportedText} />;
+}
+
+/** An old tab keeps the texts of this browser open. */
+export function BlockedScreen() {
+  const { link } = useT();
+  return <Message title={link.blocked} text={link.blockedText} />;
 }

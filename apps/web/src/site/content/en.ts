@@ -64,7 +64,7 @@ export const en = {
     title: "The code shows up where you type it",
     text: "When a bank or a site texts you a code, a small card appears on your Mac or Windows PC. Click once to copy it. The clipboard clears itself 90 seconds later.",
     enter: "Enter your access code",
-    from: "Banco Aurora, to SIM 1",
+    from: "Banco Aurora, to Work",
     copy: "Copy Code",
   },
   steps: {

@@ -3,8 +3,15 @@ import { create } from "zustand";
 import type { ContactPayload, PhoneEvent } from "@lintumi/common";
 
 import type { PhoneCommand, TextMessage } from "./model.ts";
+import type { Sim } from "./sims.ts";
 
-export type LinkState = "loading" | "unsupported" | "none" | "linked";
+export type LinkState =
+  | "loading"
+  | "unsupported"
+  /** Waits for tabs with the version before to close. */
+  | "blocked"
+  | "none"
+  | "linked";
 
 export interface ClientState {
   link: LinkState;
@@ -22,6 +29,7 @@ export interface ClientState {
 
   texts: ReadonlyMap<string, TextMessage>;
   contacts: ReadonlyMap<string, ContactPayload>;
+  sims: ReadonlyMap<string, Sim>;
   commands: ReadonlyMap<string, PhoneCommand>;
   outbox: ReadonlyMap<string, PhoneCommand>;
   deleted: ReadonlySet<string>;
@@ -36,6 +44,7 @@ const EMPTY: Omit<ClientState, "link" | "notice"> = {
   keyRefused: false,
   texts: new Map(),
   contacts: new Map(),
+  sims: new Map(),
   commands: new Map(),
   outbox: new Map(),
   deleted: new Set(),

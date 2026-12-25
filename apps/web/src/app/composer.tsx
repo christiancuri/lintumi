@@ -4,11 +4,16 @@ import type { ClipboardEvent, SubmitEvent } from "react";
 import { MAX_ATTACHMENT_BYTES, NONCE_BYTES, TAG_BYTES } from "@lintumi/common";
 
 import { Icon } from "../components/icon.tsx";
-import { changeDraft, clearDraft, useDraft } from "./drafts.ts";
+import { changeDraft, clearDraft, freeLine, useDraft } from "./drafts.ts";
 import { useT } from "./i18n/language.ts";
 import { useInbox } from "./lib/hooks.ts";
+import { formatAddress } from "./lib/numbers.ts";
 import { sendText } from "./lib/outbox.ts";
+import { usualLine } from "./lib/sims.ts";
+import type { Line, SimRef } from "./lib/sims.ts";
 import { Button } from "./ui/button.tsx";
+import { LineName } from "./ui/line.tsx";
+import { Menu, MenuChoice, MenuChoices } from "./ui/menu.tsx";
 import { toast } from "./ui/toast.tsx";
 
 const MAX_FILE_BYTES = MAX_ATTACHMENT_BYTES - NONCE_BYTES - TAG_BYTES;
@@ -18,8 +23,8 @@ interface ComposerProps {
   draftId: string;
   addresses: string[];
   placeholder: string;
-  /** The SIM this conversation uses. */
-  sim: 1 | 2 | null;
+  /** What this conversation used last. */
+  usual: SimRef;
   autoFocus?: boolean;
   onSent?: () => void;
 }
@@ -28,7 +33,7 @@ export function Composer({
   draftId,
   addresses,
   placeholder,
-  sim: usualSim,
+  usual,
   autoFocus = false,
   onSent,
 }: ComposerProps) {
@@ -37,8 +42,11 @@ export function Composer({
   const inbox = useInbox();
   const picker = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const { inPhone } = inbox;
+  const line =
+    inPhone.find(({ id }) => id === draft.simId) ?? usualLine(inPhone, usual);
   // Null when the phone never said which SIM: then it chooses.
-  const sim = draft.sim ?? usualSim ?? inbox.sim;
+  const sim = line ? line.slot : (draft.sim ?? usual.sim ?? inbox.sim);
   const { body, files } = draft;
   const canSend =
     addresses.length > 0 && (body.trim() !== "" || files.length > 0);
@@ -54,10 +62,18 @@ export function Composer({
   const submit = async (event?: SubmitEvent) => {
     event?.preventDefault();
     if (!canSend) return;
-    clearDraft(draftId);
+    const simId = line?.id ?? null;
+    clearDraft(draftId, simId);
     field.current?.focus();
     try {
-      await sendText({ addresses, body: body.trim(), sim, files });
+      await sendText({
+        addresses,
+        body: body.trim(),
+        sim,
+        simId,
+        files,
+      });
+      freeLine(draftId, simId);
       onSent?.();
     } catch {
       changeDraft(draftId, draft);
@@ -144,7 +160,15 @@ export function Composer({
           >
             <Icon name="attach" />
           </Button>
-          {sim && (
+          {line && inPhone.length > 1 && (
+            <LineChoice
+              line={line}
+              lines={inPhone}
+              onChange={(simId) => changeDraft(draftId, { simId })}
+            />
+          )}
+          {/* A phone that does not name its lines. */}
+          {sim && inbox.lines.size === 0 && (
             <Button
               variant="secondary"
               size="small"
@@ -167,5 +191,48 @@ export function Composer({
         <Icon name="send" size={22} strokeWidth={2.2} />
       </Button>
     </form>
+  );
+}
+
+interface LineChoiceProps {
+  line: Line;
+  lines: Line[];
+  onChange: (id: string) => void;
+}
+
+function LineChoice({ line, lines, onChange }: LineChoiceProps) {
+  const t = useT();
+  const label = t.thread.lineChange(line.name);
+  return (
+    <Menu
+      trigger={
+        <Button
+          variant="secondary"
+          size="small"
+          aria-label={label}
+          title={label}
+          className="px-2.5"
+        >
+          <LineName line={line} className="max-w-28 wide:max-w-52" />
+        </Button>
+      }
+    >
+      <MenuChoices
+        label={t.thread.lines}
+        value={line.id ?? ""}
+        onChange={onChange}
+      >
+        {lines.map((item) => (
+          <MenuChoice key={item.id} value={item.id ?? ""}>
+            <LineName line={item} className="font-medium" />
+            {item.number && (
+              <span className="block pl-[18px] text-[13px] text-muted-foreground">
+                {formatAddress(item.number)}
+              </span>
+            )}
+          </MenuChoice>
+        ))}
+      </MenuChoices>
+    </Menu>
   );
 }

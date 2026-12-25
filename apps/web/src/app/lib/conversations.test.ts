@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInbox } from "./conversations.ts";
+import { buildInbox, lineChanges } from "./conversations.ts";
 import type { Action, PhoneCommand, TextMessage } from "./model.ts";
+import type { Sim } from "./sims.ts";
 
 const NOW = 1_800_000_000_000;
 const MARINA = "+551155500118";
@@ -20,6 +21,7 @@ function text(id: string, more: Partial<TextMessage> = {}): TextMessage {
     from: MARINA,
     body: id,
     sim: 1,
+    simId: null,
     commandId: null,
     attachments: [],
     code: null,
@@ -55,12 +57,18 @@ const byId = <T extends { id: string }>(items: T[]) =>
 function inbox(
   texts: TextMessage[],
   commands: PhoneCommand[] = [],
-  more: { outbox?: PhoneCommand[]; hidden?: string[]; deleted?: string[] } = {},
+  more: {
+    outbox?: PhoneCommand[];
+    hidden?: string[];
+    deleted?: string[];
+    sims?: Sim[];
+  } = {},
 ) {
   return buildInbox(
     {
       texts: byId(texts),
       contacts: new Map([["c", { address: MARINA, name: "Marina Sales" }]]),
+      sims: byId(more.sims ?? []),
       commands: byId(commands),
       outbox: byId(more.outbox ?? []),
       deleted: new Set(more.deleted),
@@ -234,5 +242,65 @@ describe("buildInbox", () => {
     expect(statuses(inbox([text("a")], [remove("expired")]))).toEqual([
       ["a", null],
     ]);
+  });
+});
+
+describe("the lines of the phone", () => {
+  const line = (id: string, slot: 1 | 2 | null): Sim => ({
+    id,
+    slot,
+    label: id,
+    carrier: null,
+    number: null,
+    color: "blue",
+  });
+  const sims = [line("home", 1), line("work", 2)];
+  const via = (simId: string, sim: 1 | 2) => ({
+    payload: { addresses: [MARINA], body: "", sim, simId },
+  });
+
+  it("says where a conversation arrived, and where that changed", () => {
+    const texts = [
+      text("a", { at: 1, simId: null }),
+      text("b", { at: 2, simId: "home" }),
+      text("c", { at: 3, simId: "home" }),
+      text("d", { at: 4, simId: "work", sim: 2 }),
+    ];
+    const [conversation] = inbox(texts, [], { sims }).conversations;
+    expect(conversation).toMatchObject({ simId: "work", line: { id: "work" } });
+    const changes = [...lineChanges(conversation?.items ?? [])];
+    expect(changes.map(({ id }) => id)).toEqual(["d"]);
+  });
+
+  it("does not name the only one, nor those of old phones", () => {
+    const one = inbox([text("a", { simId: "home" })], [], {
+      sims: sims.slice(0, 1),
+    });
+    expect(one.conversations[0]?.line).toBeNull();
+    for (const known of [[], sims]) {
+      const old = inbox([text("a")], [], { sims: known }).conversations[0];
+      expect(old).toMatchObject({ sim: 1, simId: null, line: null });
+      expect(old?.last.line).toBeNull();
+    }
+  });
+
+  it("says which one failed, and not when the server refused the text", () => {
+    const failed = command("q", "failed", via("work", 2));
+    const last = (built: ReturnType<typeof inbox>) =>
+      built.conversations[0]?.last;
+    expect(last(inbox([], [failed], { sims }))).toMatchObject({
+      failure: "phone",
+      line: { id: "work" },
+    });
+    const missing = { ...failed, errorCode: "sim_missing" };
+    const gone = [line("home", 1), line("work", null)];
+    expect(last(inbox([], [missing], { sims: gone }))).toMatchObject({
+      failure: "sim_missing",
+      line: { id: "work" },
+    });
+    expect(last(inbox([], [], { sims, outbox: [failed] }))).toMatchObject({
+      status: "failed",
+      failure: null,
+    });
   });
 });

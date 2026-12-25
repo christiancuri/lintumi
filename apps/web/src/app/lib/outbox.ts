@@ -22,6 +22,7 @@ import type { OutboxRecord } from "./db.ts";
 import { ApiError, isTemporary } from "./http.ts";
 import { showOutbox, showRecords } from "./records.ts";
 import { authorized } from "./session.ts";
+import type { Line, SimRef } from "./sims.ts";
 import { tellTabs } from "./tabs.ts";
 
 /** How long the phone may take to carry out a command: the longest allowed. */
@@ -65,10 +66,9 @@ async function enqueue(
   void flushOutbox();
 }
 
-export interface NewText {
+export interface NewText extends SimRef {
   addresses: string[];
   body: string;
-  sim: 1 | 2 | null;
   files: File[];
   /** Files of an earlier text, already on the server. */
   attachments?: AttachmentInfo[];
@@ -97,26 +97,32 @@ export async function sendText(
       addresses: text.addresses,
       body: text.body,
       sim: text.sim,
+      ...(text.simId && { simId: text.simId }),
       ...(attachments.length > 0 && { attachments }),
     },
     uploads,
   );
 }
 
-/** The same text as a new command, in place of the one that did not go out. */
+/**
+ * The same text as a new command, in place of the one that did not go out,
+ * with another line if one is given.
+ */
 export async function sendAgain(
   addresses: string[],
   item: Pick<
     TextItem,
-    "body" | "sim" | "attachments" | "commandId" | "messageId"
+    "body" | "sim" | "simId" | "attachments" | "commandId" | "messageId"
   >,
+  line?: Line,
 ): Promise<void> {
   const db = await database();
-  const { body, sim, attachments, commandId, messageId } = item;
+  const { body, attachments, commandId, messageId } = item;
+  const { sim, simId } = line ? { sim: line.slot, simId: line.id } : item;
   // Its files may never have reached the server.
   const record = commandId ? await db.get("outbox", commandId) : undefined;
   await sendText(
-    { addresses, body, sim, files: [], attachments },
+    { addresses, body, sim, simId, files: [], attachments },
     record?.uploads,
   );
   if (commandId && !messageId) await dismissText(commandId);
@@ -159,7 +165,7 @@ export async function dismissText(id: string): Promise<void> {
 async function store(answer: unknown): Promise<void> {
   const command = commandSchema.parse(answer);
   await saveCommand(command);
-  const ids = { messages: [], contacts: [], commands: [command.id] };
+  const ids = { messages: [], contacts: [], sims: [], commands: [command.id] };
   tellTabs({ type: "records", ids });
   await showRecords(currentBundle(), ids);
 }

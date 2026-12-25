@@ -28,6 +28,12 @@ const ICONS = {
       <path d="M11 18.5h2" />
     </>
   ),
+  sim: (
+    <>
+      <path d="M8 3h6l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+      <path d="M10 12h5v5h-5z" />
+    </>
+  ),
   laptop: (
     <>
       <rect x="4" y="5" width="16" height="11" rx="2" />

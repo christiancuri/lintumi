@@ -13,7 +13,7 @@ import {
   readQr,
   startStack,
 } from "./e2e/stack.ts";
-import { MARINA, fakeConversations } from "./phone/conversations.ts";
+import { MARINA, fakeConversations, fakeSims } from "./phone/conversations.ts";
 import { FakePhone } from "./phone/fake-phone.ts";
 
 const PNG = Uint8Array.from(
@@ -46,6 +46,7 @@ try {
   await phone.register();
   registered = true;
   const conversations = fakeConversations("en");
+  await phone.putSims(fakeSims("en"));
   await phone.addConversations(conversations);
   phone.connect();
   const { page, problems } = await openPage(browser, {
@@ -113,7 +114,9 @@ try {
     async () => {
       phone.answer = "fail";
       await write("This one fails");
-      await bubble("This one fails").getByText("Not sent").waitFor();
+      await bubble("This one fails")
+        .getByText("Claro · 1234 could not send this text")
+        .waitFor();
       phone.answer = "expire";
       await write("This one expires");
       await bubble("This one expires").getByText("offline for a day").waitFor();
@@ -130,6 +133,52 @@ try {
       assert.equal(phone.sent.at(-1)?.body, "This one fails");
     },
   );
+
+  await step("names the lines, and sends with the chosen one", async () => {
+    const chip = page.getByRole("button", { name: /Press to change/ });
+    assert.match((await chip.textContent()) ?? "", /Claro · 1234/);
+    await chip.focus();
+    await page.keyboard.press("Enter");
+    const chosen = page.getByRole("menuitemradio", { checked: true });
+    assert.match((await chosen.textContent()) ?? "", /\+55 11 5555-1234/);
+    // The focus gets there a moment after the list.
+    await page.locator("[role=menuitemradio]:focus").waitFor();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await chip.filter({ hasText: "Work · 0167" }).waitFor();
+    await write("From my work number");
+    // Right away: the choice holds while the first one is being locked.
+    await write("And this one too");
+    await bubble("And this one too").getByText("Delivered").waitFor();
+    assert.deepEqual(
+      phone.sent.slice(-2).map(({ sim }) => sim),
+      [2, 2],
+    );
+    const sent = bubble("From my work number");
+    await sent.getByText("Work · 0167").waitFor();
+    await page
+      .locator("[data-row]")
+      .filter({ hasText: "Marina Sales" })
+      .first()
+      .getByRole("img", { name: "SIM: Work · 0167" })
+      .waitFor();
+  });
+
+  await step("offers the other line when one is not there", async () => {
+    phone.answer = "missing";
+    await write("Through the other one");
+    const failed = bubble("Through the other one");
+    await failed
+      .getByText("Not sent: Work · 0167 is no longer in the phone")
+      .waitFor();
+    phone.answer = "deliver";
+    await failed
+      .getByRole("button", { name: "Send with Claro · 1234" })
+      .click();
+    await failed.getByText("Delivered").waitFor();
+    assert.equal(await failed.count(), 1);
+    assert.equal(phone.sent.at(-1)?.sim, 1);
+  });
 
   await step("sends and shows attachments", async () => {
     await page.locator("input[type=file]").setInputFiles({
@@ -154,6 +203,7 @@ try {
       .filter({ hasText: "Banco Aurora" })
       .first()
       .click();
+    await page.getByText("to Claro · 1234").waitFor();
     await page.getByRole("button", { name: "Copy code" }).click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     assert.equal(copied, "482913");
@@ -328,9 +378,111 @@ try {
     });
     assert.ok(stored.text.length > 1000);
     assert.equal(stored.exportable, 0);
-    for (const secret of ["olive oil", "Marina", "5550", "convKey"]) {
+    for (const secret of ["olive oil", "Marina", "5550", "Claro", "convKey"]) {
       assert.ok(!stored.text.includes(secret), `"${secret}" is readable`);
     }
+  });
+
+  await step("updates what 0.3.0 kept, and gets the SIMs", async () => {
+    await page.route("**/api/v1/commands", (route) => route.abort());
+    await write("Waiting through the update");
+    const waiting = bubble("Waiting through the update");
+    await waiting.getByText("Waiting for a connection").waitFor();
+    await page.route("**/api/v1/sync/changes*", (route) => route.abort());
+    const app = page.url();
+    // A page without the app, to put back the database of 0.3.0: the same
+    // records and reading position, and nothing about SIMs.
+    await page.goto(`${WEB_URL}/robots.txt`);
+    const before = await page.evaluate(async () => {
+      const done = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.addEventListener("success", () => resolve(request.result));
+          request.addEventListener("error", () => reject(request.error));
+        });
+      const now = await done(indexedDB.open("lintumi"));
+      const names = [...now.objectStoreNames].filter((name) => name !== "sims");
+      const kept: {
+        name: string;
+        inline: boolean;
+        keys: IDBValidKey[];
+        values: unknown[];
+      }[] = [];
+      for (const name of names) {
+        const store = now.transaction(name).objectStore(name);
+        const inline = store.keyPath !== null;
+        const [keys, values] = await Promise.all([
+          done(store.getAllKeys()),
+          done(store.getAll()),
+        ]);
+        kept.push({ name, inline, keys, values });
+      }
+      now.close();
+      await done(indexedDB.deleteDatabase("lintumi"));
+      const open = indexedDB.open("lintumi", 1);
+      open.addEventListener("upgradeneeded", () => {
+        for (const { name, inline, keys, values } of kept) {
+          const store = open.result.createObjectStore(
+            name,
+            inline ? { keyPath: "id" } : undefined,
+          );
+          values.forEach((value, i) =>
+            inline ? store.put(value) : store.put(value, keys[i]),
+          );
+        }
+      });
+      // Stays open, like a tab with the old version.
+      await done(open);
+      const sizes = kept.map(({ name, keys }) => [name, keys.length] as const);
+      const state = kept.find(({ name }) => name === "state");
+      return { sizes: Object.fromEntries(sizes), cursor: state?.values[0] };
+    });
+    assert.ok(Number(before.cursor) > 0, "no reading position");
+    assert.equal(before.sizes["outbox"], 1);
+
+    const updated = await page.context().newPage();
+    let since: string | null = null;
+    let reading = false;
+    await updated.route("**/api/v1/commands", (route) =>
+      reading ? route.continue() : route.abort(),
+    );
+    await updated.route("**/api/v1/sync/changes*", async (route) => {
+      since ??= new URL(route.request().url()).searchParams.get("since");
+      await (reading ? route.continue() : route.abort());
+    });
+    await updated.goto(app);
+    await updated.getByText("Close the other lintumi tabs").waitFor();
+    await page.goto("about:blank");
+    // Everything is on the screen before the server has answered.
+    const rows = updated.locator("[data-row]");
+    await rows.filter({ hasText: "Banco Aurora" }).first().waitFor();
+    const kept = updated
+      .getByRole("list", { name: "Texts" })
+      .getByRole("listitem")
+      .filter({ hasText: "Waiting through the update" });
+    await kept.waitFor();
+    const count = await rows.count();
+    assert.ok(count >= conversations.length);
+    assert.equal(await updated.getByText("Claro · 1234").count(), 0);
+    reading = true;
+    await updated.getByRole("button", { name: /Send with Claro/ }).waitFor();
+    await kept.getByText("Delivered").waitFor({ timeout: 30_000 });
+    assert.equal(since, "0");
+    assert.equal(await rows.count(), count);
+    assert.equal(
+      phone.sent.filter(({ body }) => body === "Waiting through the update")
+        .length,
+      1,
+    );
+    // Only once: the next time goes on from where it was.
+    const next = updated.waitForRequest("**/api/v1/sync/changes*");
+    await updated.reload();
+    assert.ok(!(await next).url().endsWith("since=0"));
+    await updated.close();
+    await page.unroute("**/api/v1/commands");
+    await page.unroute("**/api/v1/sync/changes*");
+    await page.goto(app);
+    await bubble("Waiting through the update").waitFor();
+    problems.length = 0;
   });
 
   await step("opens again from this browser, and in a second tab", async () => {

@@ -26,6 +26,55 @@ export function Menu({ trigger, children }: MenuProps) {
   );
 }
 
+interface MenuChoicesProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}
+
+/** One of these is chosen: `MenuChoice` for each. */
+export function MenuChoices({
+  label,
+  value,
+  onChange,
+  children,
+}: MenuChoicesProps) {
+  return (
+    <BaseMenu.RadioGroup
+      aria-label={label}
+      value={value}
+      onValueChange={onChange}
+    >
+      {children}
+    </BaseMenu.RadioGroup>
+  );
+}
+
+export function MenuChoice({
+  value,
+  children,
+}: {
+  value: string;
+  children: ReactNode;
+}) {
+  return (
+    <BaseMenu.RadioItem
+      value={value}
+      closeOnClick
+      className="flex min-h-11 cursor-pointer items-center gap-4 rounded-[10px] px-3 py-1.5 outline-none data-highlighted:bg-secondary"
+    >
+      <span className="min-w-0 flex-1">{children}</span>
+      <BaseMenu.RadioItemIndicator
+        keepMounted
+        className="data-unchecked:invisible"
+      >
+        <Icon name="check" size={18} />
+      </BaseMenu.RadioItemIndicator>
+    </BaseMenu.RadioItem>
+  );
+}
+
 interface MenuItemProps {
   icon: IconName;
   destructive?: boolean;

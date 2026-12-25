@@ -80,6 +80,9 @@ export const en = {
     filesTooLarge: "Files can have up to 5 MB.",
     sim: (slot: number) => `SIM ${slot}`,
     simChange: (slot: number) => `Send with SIM ${slot}. Press to change`,
+    lineChange: (line: string) => `Send with ${line}. Press to change`,
+    lines: "Send with",
+    toLine: (line: string) => `to ${line}`,
     noReplies: "This sender does not take replies.",
     earlier: "Show earlier texts",
     copyCode: "Copy code",
@@ -98,13 +101,20 @@ export const en = {
     sent: "Sent",
     delivered: "Delivered",
     failed: "Not sent",
+    failedWith: (line: string) => `${line} could not send this text`,
+    simMissing: (line: string) => `Not sent: ${line} is no longer in the phone`,
+    someSimMissing: "Not sent: its SIM is no longer in the phone",
     expired: "Not sent: your phone was offline for a day",
     uncertain:
       "Your phone stopped while sending. It may have gone out: check before sending again.",
     deleting: "Deleting on your phone",
     sendAgain: "Send again",
+    sendWith: (line: string) => `Send with ${line}`,
     dismiss: "Dismiss",
     cancelFailed: "Too late to cancel: your phone already has it.",
+  },
+  sim: {
+    line: (name: string) => `SIM: ${name}`,
   },
   file: {
     photo: "Photo",
@@ -154,6 +164,9 @@ export const en = {
     unsupported: "This browser cannot keep your texts safe",
     unsupportedText:
       "lintumi needs a secure connection and a place to keep its key. Private windows and old browsers may not have them.",
+    blocked: "Close the other lintumi tabs",
+    blockedText:
+      "lintumi has a new version. It opens here as soon as the tabs with the old one are closed or reloaded.",
     language: "Language",
     device: (browser: string, system: string) => `${browser} on ${system}`,
     browser: "Browser",

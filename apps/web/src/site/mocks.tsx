@@ -239,7 +239,7 @@ export function CodePicture({ t }: { t: SiteContent["codes"] }) {
             />
           ))}
         </div>
-        <div className="flex w-[360px] max-w-full items-center gap-3.5 rounded-[18px] border border-[#263532] bg-[#101a19] p-3.5 text-[#eaf2f0] shadow-[0_18px_44px_-14px_rgba(4,20,18,0.55)]">
+        <div className="flex w-[400px] max-w-full items-center gap-3.5 rounded-[18px] border border-[#263532] bg-[#101a19] p-3.5 text-[#eaf2f0] shadow-[0_18px_44px_-14px_rgba(4,20,18,0.55)]">
           <div className="hidden size-[42px] flex-none items-center justify-center rounded-full border-3 sm:flex border-code text-[#93a5a1]">
             <Icon name="code" size={18} />
           </div>

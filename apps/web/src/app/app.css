@@ -18,6 +18,12 @@
   --bubble: #0b7a75;
   --code-soft: #ffebdb;
   --code-ink: #9a3d00;
+  /* The lines of the phone. Only on their glyph: the name says which it is. */
+  --sim-blue: #2f6fde;
+  --sim-violet: #7a4fd0;
+  --sim-pink: #c23b7a;
+  --sim-green: #3f7d3a;
+  --sim-gray: #5f6b76;
 }
 
 :root[data-theme="dark"] {
@@ -35,6 +41,11 @@
   --bubble: #0f6b66;
   --code-soft: #33200f;
   --code-ink: #ffb27a;
+  --sim-blue: #7fa8f5;
+  --sim-violet: #b39af0;
+  --sim-pink: #f08db8;
+  --sim-green: #8cc587;
+  --sim-gray: #a3aeb8;
 }
 
 @theme inline {
@@ -51,6 +62,11 @@
   --color-bubble: var(--bubble);
   --color-code-soft: var(--code-soft);
   --color-code-ink: var(--code-ink);
+  --color-sim-blue: var(--sim-blue);
+  --color-sim-violet: var(--sim-violet);
+  --color-sim-pink: var(--sim-pink);
+  --color-sim-green: var(--sim-green);
+  --color-sim-gray: var(--sim-gray);
 }
 
 @theme {

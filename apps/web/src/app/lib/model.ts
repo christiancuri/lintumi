@@ -8,6 +8,7 @@ import {
   openEnvelope,
   recordId,
   sendPayloadSchema,
+  simPayloadSchema,
 } from "@lintumi/common";
 import type {
   AccountBundle,
@@ -21,11 +22,13 @@ import type {
   MarkReadPayload,
   Message,
   SendPayload,
+  Sim as SimRecord,
 } from "@lintumi/common";
 
 import { findCode } from "./code-detector.ts";
 import type { OutboxRecord } from "./db.ts";
 import { normalizeAddress } from "./numbers.ts";
+import type { Sim } from "./sims.ts";
 
 /** Decrypted records, in memory only. */
 
@@ -36,6 +39,7 @@ export interface TextMessage extends Omit<Message, "payload"> {
   from: string | null;
   body: string;
   sim: 1 | 2 | null;
+  simId: string | null;
   commandId: string | null;
   attachments: AttachmentInfo[];
   code: string | null;
@@ -86,6 +90,7 @@ export async function readMessage(
     from: content?.from ?? null,
     body,
     sim: content?.sim ?? null,
+    simId: content?.simId ?? null,
     commandId: content?.commandId ?? null,
     attachments: content?.attachments ?? [],
     code: message.direction === "in" ? findCode(body) : null,
@@ -100,6 +105,17 @@ export async function readContact(
     () => openEnvelope(bundle, "contact", id, payload),
     contactPayloadSchema,
   );
+}
+
+export async function readSim(
+  bundle: AccountBundle,
+  { id, payload }: SimRecord,
+): Promise<Sim | null> {
+  const content = await open(
+    () => openEnvelope(bundle, "sim", id, payload),
+    simPayloadSchema,
+  );
+  return content && { id, ...content };
 }
 
 /** The id the phone gives to a conversation with these people. */

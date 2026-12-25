@@ -3,14 +3,17 @@ import type { ReactNode } from "react";
 
 import { Icon } from "../components/icon.tsx";
 import { Attachment } from "./attachments.tsx";
+import type { Dictionary } from "./i18n/en.ts";
 import { useT } from "./i18n/language.ts";
 import { cn } from "./lib/cn.ts";
 import { displayCode } from "./lib/code-detector.ts";
 import type { TextItem, TextStatus } from "./lib/conversations.ts";
 import { useCopy } from "./lib/hooks.ts";
 import { cancelText, deleteOnPhone, dismissText } from "./lib/outbox.ts";
+import type { Line } from "./lib/sims.ts";
 import { Button } from "./ui/button.tsx";
 import { Confirm } from "./ui/confirm.tsx";
+import { LineName } from "./ui/line.tsx";
 import { Menu, MenuItem } from "./ui/menu.tsx";
 import { toast } from "./ui/toast.tsx";
 
@@ -41,15 +44,22 @@ interface BubbleProps {
   item: TextItem;
   /** Who wrote it, in a group. */
   sender: string | null;
+  /** Its line, when it is not that of the text before. */
+  line: Line | null;
+  /** The lines it could be sent with. */
+  inPhone: Line[];
   /** Show the status of a text that went out as it should. */
   showStatus: boolean;
   highlighted: boolean;
-  onSendAgain: () => Promise<void>;
+  /** With the same line, unless another one is given. */
+  onSendAgain: (line?: Line) => Promise<void>;
 }
 
 export function Bubble({
   item,
   sender,
+  line,
+  inPhone,
   showStatus,
   highlighted,
   onSendAgain,
@@ -69,6 +79,12 @@ export function Bubble({
         <span className="px-1 pt-1 text-xs text-muted-foreground">
           {sender}
         </span>
+      )}
+      {line && (
+        <LineName
+          line={line}
+          className="max-w-full px-1 pt-1 text-xs text-muted-foreground"
+        />
       )}
       {attachments.map((file) => (
         <Attachment
@@ -101,7 +117,12 @@ export function Bubble({
         <TextMenu item={item} />
       </div>
       {status && (!settled || showStatus) && (
-        <StatusLine item={item} status={status} onSendAgain={onSendAgain} />
+        <StatusLine
+          item={item}
+          status={status}
+          inPhone={inPhone}
+          onSendAgain={onSendAgain}
+        />
       )}
     </li>
   );
@@ -159,13 +180,29 @@ function TextMenu({ item }: { item: TextItem }) {
   );
 }
 
+function statusText(item: TextItem, status: TextStatus, t: Dictionary): string {
+  const { line, failure } = item;
+  if (status !== "failed" || !failure) return t.status[status];
+  if (failure === "sim_missing") {
+    return line ? t.status.simMissing(line.name) : t.status.someSimMissing;
+  }
+  return line ? t.status.failedWith(line.name) : t.status.failed;
+}
+
+/** What else a text can go out with, when its own line could not send it. */
+function otherLines({ line, failure }: TextItem, inPhone: Line[]): Line[] {
+  if (!failure || (!line && failure !== "sim_missing")) return [];
+  return inPhone.filter(({ id }) => id !== line?.id);
+}
+
 interface StatusLineProps {
   item: TextItem;
   status: TextStatus;
-  onSendAgain: () => Promise<void>;
+  inPhone: Line[];
+  onSendAgain: BubbleProps["onSendAgain"];
 }
 
-function StatusLine({ item, status, onSendAgain }: StatusLineProps) {
+function StatusLine({ item, status, inPhone, onSendAgain }: StatusLineProps) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const { commandId, messageId } = item;
@@ -186,7 +223,7 @@ function StatusLine({ item, status, onSendAgain }: StatusLineProps) {
         problem && "text-destructive",
       )}
     >
-      <span>{t.status[status]}</span>
+      <span className="text-right">{statusText(item, status, t)}</span>
       {cancellable && commandId && (
         <Button
           variant="link"
@@ -200,15 +237,27 @@ function StatusLine({ item, status, onSendAgain }: StatusLineProps) {
         </Button>
       )}
       {problem && (
-        <span className="flex gap-x-1">
+        <span className="flex flex-wrap justify-end gap-x-1">
           <Button
             variant="link"
             size="inline"
             disabled={busy}
-            onClick={() => run(onSendAgain, t.errors.unknown)}
+            onClick={() => run(() => onSendAgain(), t.errors.unknown)}
           >
             {t.status.sendAgain}
           </Button>
+          {status === "failed" &&
+            otherLines(item, inPhone).map((line) => (
+              <Button
+                key={line.id}
+                variant="link"
+                size="inline"
+                disabled={busy}
+                onClick={() => run(() => onSendAgain(line), t.errors.unknown)}
+              >
+                {t.status.sendWith(line.name)}
+              </Button>
+            ))}
           {commandId && !messageId && (
             <Button
               variant="link"
@@ -227,14 +276,29 @@ function StatusLine({ item, status, onSendAgain }: StatusLineProps) {
   );
 }
 
+interface CodeCardProps {
+  code: string;
+  /** Where it arrived, when the phone has more than one line. */
+  line: Line | null;
+}
+
 /** The code of the text above it, large and ready to copy. */
-export function CodeCard({ code }: { code: string }) {
+export function CodeCard({ code, line }: CodeCardProps) {
   const t = useT();
   const { copied, copy } = useCopy();
   return (
     <li className="mt-1 flex max-w-full items-center gap-5 self-start rounded-2xl bg-code-soft py-2.5 pr-2.5 pl-[18px]">
-      <span className="font-mono text-2xl font-semibold">
-        {displayCode(code)}
+      <span className="min-w-0">
+        {line && (
+          <LineName
+            line={line}
+            text={t.thread.toLine(line.name)}
+            className="text-[13px]"
+          />
+        )}
+        <span className="block font-mono text-2xl font-semibold">
+          {displayCode(code)}
+        </span>
       </span>
       <Button
         variant="code"

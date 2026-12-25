@@ -55,9 +55,10 @@ async function updateKeys(): Promise<boolean> {
   return true;
 }
 
-function newestEpoch({ messages, contacts, commands }: ChangesResponse) {
-  const envelopes = [...messages, ...contacts, ...commands].flatMap((record) =>
-    "payload" in record ? [envelopeEpoch(record.payload)] : [],
+function newestEpoch(changes: ChangesResponse) {
+  const { messages, contacts, sims, commands } = changes;
+  const envelopes = [...messages, ...contacts, ...sims, ...commands].flatMap(
+    (record) => ("payload" in record ? [envelopeEpoch(record.payload)] : []),
   );
   return envelopes.reduce((a, b) => Math.max(a, b), 0);
 }
@@ -79,6 +80,7 @@ async function pull(signal: AbortSignal): Promise<void> {
     const ids = {
       messages: changes.messages.map(({ id }) => id),
       contacts: changes.contacts.map(({ id }) => id),
+      sims: changes.sims.map(({ id }) => id),
       commands: changes.commands.map(({ id }) => id),
     };
     tellTabs({ type: "records", ids });

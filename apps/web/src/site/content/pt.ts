@@ -65,7 +65,7 @@ export const pt: SiteContent = {
     title: "O código aparece onde você vai digitar",
     text: "Quando um banco ou um site manda um código por SMS, um pequeno cartão aparece no seu Mac ou PC com Windows. Um clique copia. A área de transferência se limpa sozinha 90 segundos depois.",
     enter: "Digite seu código de acesso",
-    from: "Banco Aurora, no SIM 1",
+    from: "Banco Aurora, no Trabalho",
     copy: "Copiar código",
   },
   steps: {

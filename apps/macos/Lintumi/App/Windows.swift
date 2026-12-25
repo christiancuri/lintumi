@@ -63,8 +63,7 @@ final class Windows: NSObject, NSWindowDelegate {
 
     private func present(_ window: NSWindow?) {
         updateTitles()
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
+        NSApp.showInDock()
         window?.makeKeyAndOrderFront(nil)
     }
 

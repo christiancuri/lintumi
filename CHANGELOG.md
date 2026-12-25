@@ -3,6 +3,16 @@
 One section for each version, for all the apps: they always come out together, with the same number. The update window
 of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
 
+## 0.2.3
+
+### Mac
+
+- After opening the window from the bird in the menu bar, the lintumi, File, Edit and Window menus did not answer to clicks. Fixed.
+
+### Android and Windows
+
+- No changes: every app comes out with the same number.
+
 ## 0.2.2
 
 ### Mac

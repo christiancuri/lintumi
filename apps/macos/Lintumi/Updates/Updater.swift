@@ -57,8 +57,7 @@ private final class UserDriver: NSObject, @preconcurrency SPUStandardUserDriverD
     func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
         if handleShowingUpdate {
             // From the menu bar alone, the window would open behind other apps.
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate()
+            NSApp.showInDock()
         } else {
             updater?.availableVersion = update.displayVersionString
         }

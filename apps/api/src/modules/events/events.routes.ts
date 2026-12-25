@@ -1,11 +1,10 @@
 import type { FastifyInstance } from "fastify";
 
 import { requireAuth } from "../../infra/auth-hook.ts";
-import { Db } from "../../infra/db.ts";
+import { PhoneService } from "../phone/phone.service.ts";
 import { SyncService } from "../sync/sync.service.ts";
 import { EventBus } from "./event-bus.ts";
 import { EventStream } from "./event-stream.ts";
-import { EventsService } from "./events.service.ts";
 
 const MAX_STREAMS_PER_DEVICE = 5;
 
@@ -27,16 +26,16 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
       oldest?.end();
     }
 
-    // Before listening: the phone does not need news about itself.
     const disconnected =
-      kind === "android" ? EventsService.phoneConnected(userId) : undefined;
+      kind === "android" ? PhoneService.connected(userId) : undefined;
 
     // Listen first, then say where things stand: nothing falls in between.
     const unsubscribe = EventBus.subscribe(userId, (event) => {
       if (event.type === "change") {
         stream.sendEvent("change", { seq: event.seq });
       } else if (event.type === "phone") {
-        stream.sendEvent("phone", event.data);
+        // The phone does not need news about itself.
+        if (kind !== "android") stream.sendEvent("phone", event.data);
       } else if (!event.deviceId || event.deviceId === deviceId) {
         stream.end();
       }
@@ -51,12 +50,9 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
     try {
       const [seq, phone] = await Promise.all([
         SyncService.currentSeq(userId),
-        Db.data().devices.findOne({ userId, kind: "android" }),
+        PhoneService.status(userId),
       ]);
-      stream.sendEvent("phone", {
-        online: EventsService.isPhoneOnline(userId),
-        lastSeenAt: phone?.lastSeenAt ?? null,
-      });
+      stream.sendEvent("phone", phone);
       stream.sendEvent("change", { seq });
     } catch (error) {
       stream.destroy();

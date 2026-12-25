@@ -8,6 +8,7 @@ import type { DeviceDoc } from "../../infra/db.ts";
 import { ApiError } from "../../infra/http.ts";
 import type { AccessTokenClaims } from "../../infra/jwt.ts";
 import { EventsService } from "../events/events.service.ts";
+import { PhoneService } from "../phone/phone.service.ts";
 
 const SEEN_EVERY_MS = 60_000;
 
@@ -64,10 +65,13 @@ export async function seen({
     );
   }
   const now = Date.now();
-  if (device && now - device.lastSeenAt >= SEEN_EVERY_MS) {
+  const isPhone = device?.kind === "android";
+  const isBack = isPhone && PhoneService.answered(userId);
+  const isDue = device && now - device.lastSeenAt >= SEEN_EVERY_MS;
+  if (isDue) {
     await devices.updateOne({ _id: deviceId }, { $set: { lastSeenAt: now } });
-    if (device.kind === "android") EventsService.phoneSeen(userId, now);
   }
+  if (isBack || (isPhone && isDue)) void PhoneService.announce(userId);
   return device;
 }
 
@@ -103,6 +107,7 @@ export async function setPushToken(auth: Auth, token: string): Promise<void> {
     { _id: auth.deviceId, userId: auth.userId },
     { $set: { pushToken: token } },
   );
+  void PhoneService.announce(auth.userId);
 }
 
 export * as DevicesService from "./devices.service.ts";

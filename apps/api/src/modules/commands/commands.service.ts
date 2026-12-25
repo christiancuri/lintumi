@@ -15,7 +15,7 @@ import { Db } from "../../infra/db.ts";
 import type { AccountTransaction, CommandDoc } from "../../infra/db.ts";
 import { ApiError } from "../../infra/http.ts";
 import { EventsService } from "../events/events.service.ts";
-import { PushService } from "../push/push.service.ts";
+import { PhoneService } from "../phone/phone.service.ts";
 
 /** The sender's clock may run a little ahead of ours. */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -90,7 +90,7 @@ export async function create(
   if (created) EventsService.changed(userId, doc.seq);
   // Also on a repeat: the first wake-up may be what got lost.
   if (doc.state === "queued") {
-    void PushService.wakePhone(userId, doc.type === "send" ? "now" : "soon");
+    void PhoneService.wake(userId, doc.type === "send" ? "now" : "soon");
   }
   return { command: toCommand(doc), created };
 }

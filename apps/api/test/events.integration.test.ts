@@ -6,6 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { API_PREFIX } from "@lintumi/common";
 import type { Session } from "@lintumi/common";
 
+import { PhoneService } from "../src/modules/phone/phone.service.ts";
+import { noPush } from "../src/modules/push/push-sender.ts";
+import { PushService } from "../src/modules/push/push.service.ts";
 import { TestApi, errorOf, messageInput } from "./harness.ts";
 
 let api: TestApi;
@@ -83,6 +86,37 @@ describe("event stream", () => {
     phoneStream.close();
     expect(await stream.next()).toMatchObject(["phone", { online: false }]);
     stream.close();
+  });
+
+  it("counts a phone that a push can wake as online, until it does not answer", async () => {
+    const phone = await api.register();
+    const web = await api.link(phone);
+    PushService.use({ wake: async () => "sent" });
+    PhoneService.useAnswerTime(200);
+    const stream = await open(web);
+    /** Skips the news about the commands themselves. */
+    const nextPhone = async () => {
+      for (;;) {
+        const event = await stream.next();
+        if (event?.[0] !== "change") return event;
+      }
+    };
+    try {
+      expect(await nextPhone()).toMatchObject(["phone", { online: false }]);
+      await api.call("PUT", "/devices/me/push", {
+        as: phone,
+        body: { token: "push-token-of-a-sleeping-phone" },
+      });
+      expect(await nextPhone()).toMatchObject(["phone", { online: true }]);
+      await api.sendCommand(web);
+      expect(await nextPhone()).toMatchObject(["phone", { online: false }]);
+      await api.call("GET", "/commands/pending", { as: phone });
+      expect(await nextPhone()).toMatchObject(["phone", { online: true }]);
+    } finally {
+      PushService.use(noPush);
+      PhoneService.useAnswerTime();
+      stream.close();
+    }
   });
 
   it("ends when the device is unlinked", async () => {

@@ -2,7 +2,7 @@ import { Db } from "../../infra/db.ts";
 import { logger } from "../../infra/logger.ts";
 import { FcmSender, readServiceAccount } from "./fcm.ts";
 import { noPush } from "./push-sender.ts";
-import type { PushSender, Urgency } from "./push-sender.ts";
+import type { PushResult, PushSender, Urgency } from "./push-sender.ts";
 
 let sender = noPush;
 
@@ -14,6 +14,10 @@ export async function init(serviceAccountPath: string): Promise<void> {
   logger.info({ enabled: sender !== noPush }, "Push");
 }
 
+export function isEnabled(): boolean {
+  return sender !== noPush;
+}
+
 export function use(next: PushSender): void {
   sender = next;
 }
@@ -22,7 +26,7 @@ export function use(next: PushSender): void {
 export async function wakePhone(
   userId: string,
   urgency: Urgency,
-): Promise<void> {
+): Promise<PushResult> {
   try {
     const { devices } = Db.data();
     const phone = await devices.findOne({
@@ -30,9 +34,9 @@ export async function wakePhone(
       kind: "android",
       pushToken: { $exists: true },
     });
-    if (!phone?.pushToken) return;
+    if (!phone?.pushToken) return "failed";
     const result = await sender.wake(phone.pushToken, urgency);
-    if (result === "sent") return;
+    if (result === "sent") return result;
     logger.warn({ userId, result }, "Push not delivered");
     if (result === "unregistered") {
       await devices.updateOne(
@@ -40,8 +44,10 @@ export async function wakePhone(
         { $unset: { pushToken: "" } },
       );
     }
+    return result;
   } catch (error) {
     logger.warn({ userId, err: error }, "Push failed");
+    return "failed";
   }
 }
 

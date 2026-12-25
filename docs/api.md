@@ -204,8 +204,9 @@ Events:
   `EventSource`.
 - A stream opens with one `phone` and one `change` that say where things stand. A `change` only means "read
   `/sync/changes`"; its `seq` can be older than one already seen.
-- `online` means that the phone has an event stream open. `lastSeenAt` is its last request, to the minute; null
-  when the account has no phone.
+- `online` means that the phone has an event stream open, or that a push can be expected to wake it: it registered
+  a push token, called in the last 24 h, and has not left a wake-up for a `send` unanswered for 60 s. Any request from
+  it ends that silence. `lastSeenAt` is its last request, to the minute; null when the account has no phone.
 - The stream ends when the device is unlinked, and when the server restarts. A device has at most 5: a sixth
   closes the oldest.
 

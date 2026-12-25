@@ -1,6 +1,6 @@
 {
   "name": "@lintumi/api",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "The lintumi API: accounts, linking, encrypted sync and commands.",
   "license": "AGPL-3.0-only",

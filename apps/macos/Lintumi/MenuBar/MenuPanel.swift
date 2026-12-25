@@ -26,7 +26,7 @@ struct MenuPanel: View {
         .font(.label)
         .foregroundStyle(Palette.ink)
         .padding(16)
-        .frame(width: 380, height: 560)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.surface.ignoresSafeArea())
         .environment(\.locale, Localizer.shared.locale)
     }

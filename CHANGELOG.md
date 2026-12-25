@@ -3,6 +3,18 @@
 One section for each version, for all the apps: they always come out together, with the same number. The update window
 of the Mac app and the GitHub release show it as it is here, so write it for the people who use lintumi.
 
+## 0.2.2
+
+### Mac
+
+- The panel of the menu bar opened above the screen, where nobody could reach it. Fixed.
+- The bird in the menu bar now has the colors of lintumi, so it is easy to find. An orange dot on it means that there is an update.
+- Settings has a button to check for updates.
+
+### Android and Windows
+
+- No changes: every app comes out with the same number.
+
 ## 0.2.1
 
 ### Android

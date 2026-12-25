@@ -27,7 +27,7 @@ struct SettingsView: View {
                 case .general: GeneralPane(preferences: model.preferences, updater: updater)
                 case .codes: CodesPane(model: model, preferences: model.preferences)
                 case .phone: PhonePane(model: model)
-                case .about: AboutPane()
+                case .about: AboutPane(updater: updater)
                 }
                 Spacer(minLength: 0)
             }

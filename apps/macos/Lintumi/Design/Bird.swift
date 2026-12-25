@@ -43,23 +43,36 @@ struct Bird: View {
         .accessibilityHidden(true)
     }
 
-    /// One color, as the menu bar wants it: macOS paints it for light and dark bars.
-    static func menuBarImage() -> NSImage {
-        let size = NSSize(width: 20, height: 18.5)
-        let image = NSImage(size: size, flipped: true) { _ in
+    /// The mark on its teal square, in its own colors: easy to find among the white icons of the menu bar.
+    static func menuBarImage(update: String?) -> NSImage {
+        let side: CGFloat = 18
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { bounds in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.scaleBy(x: size.width / 52, y: size.height / 48)
-            context.addPath(Path(BirdPart.body).cgPath)
-            context.addPath(Path(BirdPart.beak).cgPath)
-            context.fillPath()
-            context.setBlendMode(.clear)
-            context.addPath(Path(BirdPart.eye).cgPath)
-            context.addPath(Path(BirdPart.wing).cgPath)
-            context.fillPath()
+            func fill(_ path: CGPath, _ color: Color) {
+                context.addPath(path)
+                context.setFillColor(NSColor(color).cgColor)
+                context.fillPath()
+            }
+            fill(CGPath(roundedRect: bounds, cornerWidth: 5, cornerHeight: 5, transform: nil), Palette.brand)
+            context.saveGState()
+            let scale = side * 0.8 / 52
+            context.translateBy(x: (side - 52 * scale) / 2, y: (side - 48 * scale) / 2)
+            context.scaleBy(x: scale, y: scale)
+            fill(Path(BirdPart.body).cgPath, .white)
+            fill(Path(BirdPart.beak).cgPath, Palette.code)
+            fill(Path(BirdPart.eye).cgPath, Palette.brand)
+            context.restoreGState()
+            if update != nil {
+                // A ring cut out around the dot keeps it apart from the square.
+                let dot = CGRect(x: side - 7, y: 0, width: 7, height: 7)
+                context.setBlendMode(.clear)
+                context.fillEllipse(in: dot.insetBy(dx: -1.5, dy: -1.5))
+                context.setBlendMode(.normal)
+                fill(CGPath(ellipseIn: dot, transform: nil), Palette.code)
+            }
             return true
         }
-        image.isTemplate = true
-        image.accessibilityDescription = "lintumi"
+        image.accessibilityDescription = update.map { "lintumi, " + L("Update to \($0)") } ?? "lintumi"
         return image
     }
 }

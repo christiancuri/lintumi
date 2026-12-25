@@ -23,6 +23,7 @@ struct GeneralPane: View {
             }
             if updater.isAvailable {
                 SwitchRow(title: L("Update automatically"), detail: L("Checks every hour"), isOn: $updater.checksAutomatically)
+                SettingRow(title: L("Version \(AboutPane.version)")) { UpdateButton(updater: updater) }
             }
         }
     }
@@ -36,6 +37,18 @@ struct GeneralPane: View {
         opensAtLogin = SMAppService.mainApp.status == .enabled
         needsApproval = SMAppService.mainApp.status == .requiresApproval
         if needsApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+}
+
+private struct UpdateButton: View {
+    let updater: Updater
+
+    var body: some View {
+        if let version = updater.availableVersion {
+            Button(L("Update to \(version)"), action: updater.check).buttonStyle(FilledButton())
+        } else {
+            Button(L("Check for updates…"), action: updater.check).buttonStyle(FilledButton(tone: .mist))
+        }
     }
 }
 
@@ -153,9 +166,11 @@ struct PhonePane: View {
 }
 
 struct AboutPane: View {
+    let updater: Updater
+
     private static let source = URL(string: "https://github.com/christiancuri/lintumi")
 
-    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
     var body: some View {
         Card {
@@ -163,9 +178,10 @@ struct AboutPane: View {
                 BirdBadge(size: 48)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: "lintumi").font(.system(size: 17, weight: .bold))
-                    Text(L("Version \(version)")).font(.small).foregroundStyle(Palette.muted)
+                    Text(L("Version \(Self.version)")).font(.small).foregroundStyle(Palette.muted)
                 }
                 Spacer()
+                if updater.isAvailable { UpdateButton(updater: updater) }
             }
             .padding(18)
             SettingRow(title: L("Source code"), detail: L("Free software, under the AGPL-3.0 license")) {
